@@ -39,6 +39,18 @@ class TokenizerTests(unittest.TestCase):
 
 
 class DatasetTests(unittest.TestCase):
+    def test_chronological_split_covers_validation_vocabulary(self):
+        from training.train import split_text
+
+        text = "abcdefg" * 200 + "0" + "abcdefg" * 20
+        train_text, validation_text = split_text(
+            text, validation_ratio=0.1, block_size=128
+        )
+        self.assertLess(text.index("0"), len(train_text))
+        self.assertTrue(set(validation_text).issubset(set(train_text)))
+        self.assertGreater(len(validation_text), 128)
+        self.assertEqual(train_text + validation_text, text)
+
     def test_next_character_windows(self):
         text = "abcdefghijklmnopqrstuvwxyz"
         tokenizer = CharacterTokenizer(text=text)
