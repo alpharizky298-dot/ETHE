@@ -29,6 +29,30 @@ VOCAB_PATH = CHECKPOINT_DIR / "vocab.json"
 DATA_PATH = Path("data/dataset.txt")
 
 
+def split_text(text, validation_ratio=VALIDATION_RATIO, block_size=BLOCK_SIZE):
+    """Split chronologically while ensuring validation characters exist in train vocab."""
+    if not 0.0 < validation_ratio < 1.0:
+        raise ValueError("validation_ratio harus berada di antara 0 dan 1.")
+
+    split_at = int(len(text) * (1.0 - validation_ratio))
+    while split_at < len(text):
+        train_chars = set(text[:split_at])
+        unseen = set(text[split_at:]) - train_chars
+        if not unseen:
+            break
+        # Move the boundary past the first occurrence of every unseen character.
+        split_at = max(split_at, max(text.find(char) + 1 for char in unseen))
+
+    train_text, validation_text = text[:split_at], text[split_at:]
+    if len(train_text) <= block_size or len(validation_text) <= block_size:
+        raise ValueError(
+            "Dataset terlalu pendek setelah memastikan vocabulary validasi "
+            f"tercakup (block_size={block_size}). Tambahkan data atau sesuaikan "
+            "validation_ratio/block_size."
+        )
+    return train_text, validation_text
+
+
 def set_seed(seed: int) -> None:
     random.seed(seed)
     torch.manual_seed(seed)
@@ -61,19 +85,11 @@ def main():
     if not text.strip():
         raise ValueError("Dataset kosong. Isi data/dataset.txt terlebih dahulu.")
 
-    # Split the raw stream BEFORE creating windows. This prevents adjacent,
-    # overlapping windows from leaking between training and validation.
-    split_at = int(len(text) * (1.0 - VALIDATION_RATIO))
-    train_text, validation_text = text[:split_at], text[split_at:]
-    if len(train_text) <= BLOCK_SIZE or len(validation_text) <= BLOCK_SIZE:
-        raise ValueError(
-            f"Dataset terlalu pendek untuk block_size={BLOCK_SIZE} "
-            "dan validation_ratio. Tambahkan teks atau kecilkan BLOCK_SIZE."
-        )
+    # Split the raw stream BEFORE creating windows to prevent overlap leakage.
+    train_text, validation_text = split_text(text)
 
     tokenizer = CharacterTokenizer(text=train_text)
-    # Validation may contain unseen characters; fail early with a useful error.
-    tokenizer.encode(validation_text)
+    tokenizer.encode(validation_text)  # fail early if vocabulary coverage regresses
     tokenizer.save(str(VOCAB_PATH))
 
     train_dataset = TextDataset(train_text, tokenizer, BLOCK_SIZE)
