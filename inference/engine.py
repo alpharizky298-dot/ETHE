@@ -56,14 +56,14 @@ class ETHEChatEngine:
         if not message:
             raise ValueError("Pesan tidak boleh kosong.")
 
-        # Character-level model: preserve a short dialogue transcript as context.
+        # Match the exact role labels used by data/dataset.txt.
         transcript = ""
         for item in (history or [])[-4:]:
-            role = "Pengguna" if item.get("role") == "user" else "ETHE"
+            role = "User" if item.get("role") == "user" else "Assistant"
             content = str(item.get("content", "")).strip()
             if content:
                 transcript += f"{role}: {content}\n"
-        prompt = (transcript + f"Pengguna: {message}\nETHE:")[-self.model.config.context_length:]
+        prompt = (transcript + f"User: {message}\nAssistant:")[-self.model.config.context_length:]
 
         try:
             token_ids = self.tokenizer.encode(prompt)
