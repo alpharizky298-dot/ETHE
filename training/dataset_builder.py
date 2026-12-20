@@ -98,6 +98,7 @@ def build_dataset(config_path, output_dir, min_chars=40, max_chars=20000, overwr
     texts = []
     source_reports = []
     record_manifest = []
+    source_paths = set()
     rejected = Counter()
     language_counts = Counter()
     domain_counts = Counter()
@@ -107,6 +108,7 @@ def build_dataset(config_path, output_dir, min_chars=40, max_chars=20000, overwr
             if not str(source.get(required, "")).strip():
                 raise ValueError(f"Metadata '{required}' wajib diisi untuk setiap sumber.")
         source_path = (config_path.parent / source["path"]).resolve()
+        source_paths.add(source_path)
         source_hash = sha256_file(source_path)
         accepted_from_source = 0
         for raw in iter_source_records(source, config_path.parent):
@@ -156,6 +158,8 @@ def build_dataset(config_path, output_dir, min_chars=40, max_chars=20000, overwr
 
     dataset_path = output_dir / "dataset.txt"
     manifest_path = output_dir / "dataset_manifest.json"
+    if dataset_path.resolve() in source_paths or manifest_path.resolve() in source_paths:
+        raise ValueError("Lokasi output tidak boleh sama dengan salah satu file sumber.")
     if not overwrite and (dataset_path.exists() or manifest_path.exists()):
         raise FileExistsError(
             f"Output dataset sudah ada di {output_dir}. Gunakan overwrite=True "
