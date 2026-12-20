@@ -1,3 +1,5 @@
+import math
+
 import torch
 import torch.nn as nn
 
@@ -182,6 +184,8 @@ class AetherModel(nn.Module):
         temperature=0.8
     ):
 
+        if not math.isfinite(float(temperature)) or float(temperature) < 0:
+            raise ValueError("Temperature harus finite dan tidak negatif.")
         self.eval()
 
         for _ in range(max_new_tokens):
@@ -194,20 +198,12 @@ class AetherModel(nn.Module):
 
             logits = logits[:, -1, :]
 
-            logits = logits / max(
-                temperature,
-                1e-6
-            )
-
-            probabilities = torch.softmax(
-                logits,
-                dim=-1
-            )
-
-            next_token = torch.multinomial(
-                probabilities,
-                num_samples=1
-            )
+            if float(temperature) == 0.0:
+                next_token = torch.argmax(logits, dim=-1, keepdim=True)
+            else:
+                logits = logits / float(temperature)
+                probabilities = torch.softmax(logits, dim=-1)
+                next_token = torch.multinomial(probabilities, num_samples=1)
 
             input_ids = torch.cat(
                 [input_ids, next_token],
