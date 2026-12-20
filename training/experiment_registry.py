@@ -120,6 +120,8 @@ def register_experiment(name, checkpoint, dataset_manifest, tokenizer, config_pa
     }
 
     registry = Path(registry_path)
+    if registry.resolve() in {path.resolve() for path in paths.values()}:
+        raise ValueError("Lokasi registry tidak boleh menimpa file artefak input.")
     registry.parent.mkdir(parents=True, exist_ok=True)
     rows = load_registry(registry)
     if any(row["experiment_id"] == experiment_id for row in rows):
