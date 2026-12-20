@@ -6,3 +6,4 @@
 - [Experiment template](EXPERIMENT_TEMPLATE.md)
 - [Dataset Builder guide](../data/DATASET_BUILDER.md)
 - [Experiment Registry guide](EXPERIMENT_REGISTRY.md)
+- [Qualitative benchmark guide](../evaluation/BENCHMARKS.md)
