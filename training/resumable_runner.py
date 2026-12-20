@@ -184,6 +184,7 @@ def main():
             torch.cuda.manual_seed_all(args.seed)
 
     steps_this_session = 0
+    cursor_epoch, cursor_offset = start_epoch, batch_offset
     started = time.monotonic()
     last_train_loss = None
     last_validation = None
@@ -218,6 +219,7 @@ def main():
             next_epoch, next_offset = epoch, batch_index + 1
             if next_offset >= batches:
                 next_epoch, next_offset = epoch + 1, 0
+            cursor_epoch, cursor_offset = next_epoch, next_offset
 
             if global_step % args.checkpoint_every == 0 or steps_this_session == args.steps_per_session:
                 last_validation = evaluate(model, validation_tokens, args.context_length, args.batch_size, device)
@@ -270,25 +272,47 @@ def main():
             break
         batch_offset = 0
 
-    if not latest_path.exists():
-        # Ensure a resumable artifact exists even if the configured budget ends early.
-        val = evaluate(model, validation_tokens, args.context_length, args.batch_size, device)
-        payload = {
-            "format_version": 1, "model_state_dict": model.state_dict(),
-            "optimizer_state_dict": optimizer.state_dict(), "epoch": start_epoch,
-            "batch_offset": batch_offset, "global_step": global_step,
-            "best_validation_loss": min(best_validation, val), "last_validation_loss": val,
-            "last_train_loss": last_train_loss, "config": config_dict,
-            "tokenizer_sha256": tokenizer_hash, "dataset_sha256": data_hash,
-            "code_commit": os.environ.get("GITHUB_SHA", "local-or-colab"),
-            "torch_rng_state": torch.get_rng_state(),
-            "cuda_rng_state": torch.cuda.get_rng_state_all() if device.type == "cuda" else [],
-            "seed": args.seed, "learning_rate": args.learning_rate,
-        }
-        atomic_save_checkpoint(latest_path, payload)
-        if val <= best_validation:
-            atomic_save_checkpoint(best_path, payload)
-
+    # Persist the exact resume cursor at session end, even between periodic checkpoints.
+    final_validation = evaluate(model, validation_tokens, args.context_length, args.batch_size, device)
+    improved = final_validation < best_validation
+    best_validation = min(best_validation, final_validation)
+    final_payload = {
+        "format_version": 1,
+        "model_state_dict": model.state_dict(),
+        "optimizer_state_dict": optimizer.state_dict(),
+        "epoch": cursor_epoch,
+        "batch_offset": cursor_offset,
+        "global_step": global_step,
+        "best_validation_loss": best_validation,
+        "last_validation_loss": final_validation,
+        "last_train_loss": last_train_loss,
+        "config": config_dict,
+        "tokenizer_sha256": tokenizer_hash,
+        "dataset_sha256": data_hash,
+        "code_commit": os.environ.get("GITHUB_SHA", "local-or-colab"),
+        "torch_rng_state": torch.get_rng_state(),
+        "cuda_rng_state": torch.cuda.get_rng_state_all() if device.type == "cuda" else [],
+        "seed": args.seed,
+        "learning_rate": args.learning_rate,
+    }
+    atomic_save_checkpoint(latest_path, final_payload)
+    if improved or not best_path.exists():
+        atomic_save_checkpoint(best_path, final_payload)
+    metrics = {
+        "global_step": global_step,
+        "epoch_next": cursor_epoch,
+        "batch_offset_next": cursor_offset,
+        "train_loss_last_batch": last_train_loss,
+        "validation_cross_entropy": final_validation,
+        "validation_perplexity": math.exp(min(final_validation, 80.0)),
+        "best_validation_cross_entropy": best_validation,
+        "device": str(device),
+        "steps_this_session": steps_this_session,
+        "session_elapsed_seconds": round(time.monotonic() - started, 2),
+        "dataset_sha256": data_hash,
+        "tokenizer_sha256": tokenizer_hash,
+    }
+    metrics_path.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     print(f"Training session selesai: {steps_this_session} steps; total={global_step}")
     print(f"Latest: {latest_path}")
     print(f"Best: {best_path}")
