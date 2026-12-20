@@ -213,7 +213,7 @@ def main():
         generator = torch.Generator().manual_seed(args.seed + epoch)
         permutation = torch.randperm(train_windows, generator=generator)
         batches = math.ceil(train_windows / args.batch_size)
-        if epoch == start_epoch and batch_offset > batches:
+        if epoch == start_epoch and batch_offset >= batches:
             raise ValueError("Posisi batch checkpoint tidak valid")
         for batch_index in range(batch_offset if epoch == start_epoch else 0, batches):
             if steps_this_session >= args.steps_per_session:
@@ -293,7 +293,7 @@ def main():
         batch_offset = 0
 
     # Persist the exact resume cursor at session end, even between periodic checkpoints.
-    final_validation = evaluate(model, validation_tokens, args.context_length, args.batch_size, device)
+    final_validation = evaluate(model, validation_tokens, args.context_length, device)
     improved = final_validation < best_validation
     best_validation = min(best_validation, final_validation)
     final_payload = {
