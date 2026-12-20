@@ -138,7 +138,7 @@ class ETHEChatEngine:
         token_ids = token_ids[-self.model.config.context_length:]
         input_ids = torch.tensor([token_ids], dtype=torch.long, device=self.device)
         token_count = max(1, min(int(max_new_tokens), 300))
-        safe_temperature = max(0.2, min(float(temperature), 1.5))
+        safe_temperature = max(0.0, min(float(temperature), 1.5))
         output = self.model.generate(
             input_ids,
             max_new_tokens=token_count,
