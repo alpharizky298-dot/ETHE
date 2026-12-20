@@ -49,6 +49,10 @@ class DatasetBuilderTests(unittest.TestCase):
             self.assertEqual(len(manifest["records"]), 6)
             self.assertIn("dataset_sha256", manifest)
             self.assertEqual(dataset.count("\n\n"), 5)
+            with self.assertRaises(FileExistsError):
+                build_dataset(config, root / "built")
+            rebuilt = build_dataset(config, root / "built", overwrite=True)
+            self.assertEqual(rebuilt["records_total"], 6)
 
     def test_rejects_missing_provenance(self):
         with tempfile.TemporaryDirectory() as directory:
