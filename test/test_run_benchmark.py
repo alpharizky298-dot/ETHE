@@ -10,7 +10,11 @@ class FakeEngine:
     ready = True
     load_error = None
 
+    def __init__(self):
+        self.temperatures = []
+
     def reply(self, prompt, history=None, max_new_tokens=160, temperature=0.0):
+        self.temperatures.append(temperature)
         return "response to: " + prompt
 
 
@@ -34,7 +38,10 @@ class BenchmarkTests(unittest.TestCase):
             tokenizer.write_bytes(b"tokenizer")
             output = root / "report.json"
             tasks = [{"id": "one", "category": "test", "prompt": "Hello?", "rubric": ["Relevant answer"]}]
-            report = run_benchmark(FakeEngine(), tasks, output, checkpoint, tokenizer)
+            engine = FakeEngine()
+            report = run_benchmark(engine, tasks, output, checkpoint, tokenizer)
+            self.assertEqual(engine.temperatures, [0.0])
+            self.assertEqual(report["generation"]["temperature"], 0.0)
             self.assertEqual(report["task_count"], 1)
             self.assertIsNone(report["results"][0]["human_score"])
             saved = json.loads(output.read_text(encoding="utf-8"))
