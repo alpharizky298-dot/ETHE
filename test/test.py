@@ -115,6 +115,13 @@ class ModelTests(unittest.TestCase):
             generated = self.model.generate(prompt, max_new_tokens=4, temperature=0.8)
         self.assertEqual(tuple(generated.shape), (1, 9))
 
+    def test_zero_temperature_is_greedy_and_repeatable(self):
+        prompt = torch.tensor([[1, 2, 3]])
+        with torch.no_grad():
+            first = self.model.generate(prompt.clone(), max_new_tokens=5, temperature=0.0)
+            second = self.model.generate(prompt.clone(), max_new_tokens=5, temperature=0.0)
+        self.assertTrue(torch.equal(first, second))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
