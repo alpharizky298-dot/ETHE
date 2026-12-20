@@ -83,7 +83,7 @@ def run_benchmark(engine, tasks, output_path, checkpoint_path, tokenizer_path,
             task["prompt"],
             history=[],
             max_new_tokens=max_new_tokens,
-            temperature=max(0.2, float(temperature)),
+            temperature=float(temperature),
         )
         results.append({
             "task_id": task["id"],
