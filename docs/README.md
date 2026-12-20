@@ -1,12 +1,8 @@
-# ETHE engineering documentation
+# ETHE Documentation
 
 - [v0.7 roadmap](ROADMAP_v0.7.md)
-- [Hybrid development and training automation](HYBRID_AUTOMATION.md)
-- [Colab v0.7 training notebook](../notebooks/ETHE_v0.7_Colab_Runner.ipynb)
-- [Experiment record template](EXPERIMENT_TEMPLATE.md)
+- [v0.8 roadmap](ROADMAP_v0.8.md)
+- [Hybrid automation design](HYBRID_AUTOMATION.md)
+- [Experiment template](EXPERIMENT_TEMPLATE.md)
 - [Dataset Builder guide](../data/DATASET_BUILDER.md)
-
-The documentation distinguishes automated CI from GPU training. GitHub-hosted
-CI runners validate code; they are not a persistent training GPU. Colab
-training requires an authorized, user-started runtime unless a separately
-managed GPU worker is provisioned.
+- [Experiment Registry guide](EXPERIMENT_REGISTRY.md)
