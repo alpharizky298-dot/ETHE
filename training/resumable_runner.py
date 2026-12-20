@@ -79,17 +79,24 @@ def load_checkpoint(path, device):
     return checkpoint
 
 
-def evaluate(model, tokens, context, batch_size, device):
+def evaluate(model, tokens, context, device):
+    """Score each next-token target exactly once using non-overlapping windows."""
     model.eval()
-    count = make_windows(tokens, context)
     total_loss = 0.0
     total_tokens = 0
     with torch.inference_mode():
-        for start in range(0, count, context):
-            indices = range(start, min(start + batch_size, count))
-            x, y = get_batch(tokens, indices, context, device)
+        for start in range(0, tokens.numel() - 1, context):
+            chunk = tokens[start:start + context + 1]
+            if chunk.numel() < 2:
+                continue
+            x = chunk[:-1].unsqueeze(0).to(device)
+            y = chunk[1:].unsqueeze(0).to(device)
             logits = model(x)
-            loss = F.cross_entropy(logits.reshape(-1, logits.size(-1)), y.reshape(-1), reduction="sum")
+            loss = F.cross_entropy(
+                logits.reshape(-1, logits.size(-1)),
+                y.reshape(-1),
+                reduction="sum",
+            )
             total_loss += float(loss.item())
             total_tokens += y.numel()
     if not total_tokens:
@@ -234,7 +241,7 @@ def main():
             cursor_epoch, cursor_offset = next_epoch, next_offset
 
             if global_step % args.checkpoint_every == 0 or steps_this_session == args.steps_per_session:
-                last_validation = evaluate(model, validation_tokens, args.context_length, args.batch_size, device)
+                last_validation = evaluate(model, validation_tokens, args.context_length, device)
                 improved = last_validation < best_validation
                 best_validation = min(best_validation, last_validation)
                 payload = {
