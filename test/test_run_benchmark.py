@@ -48,6 +48,8 @@ class BenchmarkTests(unittest.TestCase):
             self.assertEqual(saved["scoring_policy"]["type"], "human_review")
             with self.assertRaises(FileExistsError):
                 run_benchmark(FakeEngine(), tasks, output, checkpoint, tokenizer)
+            with self.assertRaises(ValueError):
+                run_benchmark(FakeEngine(), tasks, checkpoint, checkpoint, tokenizer, overwrite=True)
 
     def test_rejects_unready_engine(self):
         class BrokenEngine:
