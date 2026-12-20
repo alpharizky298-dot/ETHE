@@ -113,7 +113,7 @@ def main():
     start_epoch = 0
     train_losses, validation_losses = [], []
     if CHECKPOINT_PATH.exists():
-        checkpoint = torch.load(CHECKPOINT_PATH, map_location=device, weights_only=False)
+        checkpoint = torch.load(CHECKPOINT_PATH, map_location=device, weights_only=True)
         if checkpoint.get("config") != config.to_dict():
             raise ValueError(
                 "Checkpoint configuration differs from the current model. "
