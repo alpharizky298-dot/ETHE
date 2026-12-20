@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, "fix/**"]
   pull_request:
-    branches: [main]
+    branches: [main, "feat/v0.7-foundation"]
   workflow_dispatch:
 
 permissions:
