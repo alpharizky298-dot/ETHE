@@ -65,6 +65,11 @@ def load_tasks(path):
 def run_benchmark(engine, tasks, output_path, checkpoint_path, tokenizer_path,
                   seed=42, max_new_tokens=160, temperature=0.0, overwrite=False):
     output_path = Path(output_path)
+    checkpoint_path = Path(checkpoint_path)
+    tokenizer_path = Path(tokenizer_path)
+    protected_inputs = {checkpoint_path.resolve(), tokenizer_path.resolve()}
+    if output_path.resolve() in protected_inputs:
+        raise ValueError("Output benchmark tidak boleh menimpa checkpoint atau tokenizer.")
     if output_path.exists() and not overwrite:
         raise FileExistsError(f"Output sudah ada: {output_path}. Gunakan --overwrite jika memang ingin mengganti.")
     if not engine.ready:
@@ -96,14 +101,22 @@ def run_benchmark(engine, tasks, output_path, checkpoint_path, tokenizer_path,
             "seed": item_seed,
         })
 
+    run_identity = {
+        "checkpoint_sha256": checkpoint_hash,
+        "tokenizer_sha256": tokenizer_hash,
+        "tasks": tasks,
+        "seed": int(seed),
+        "generation": {"max_new_tokens": int(max_new_tokens), "temperature": float(temperature)},
+    }
     report = {
         "schema_version": 1,
         "benchmark_id": hashlib.sha256(
-            (checkpoint_hash + tokenizer_hash + json.dumps(tasks, sort_keys=True)).encode("utf-8")
+            json.dumps(run_identity, ensure_ascii=False, sort_keys=True).encode("utf-8")
         ).hexdigest()[:20],
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "checkpoint": {"path": str(checkpoint_path), "sha256": checkpoint_hash},
         "tokenizer": {"path": str(tokenizer_path), "sha256": tokenizer_hash},
+        "device": str(getattr(engine, "device", "unknown")),
         "task_count": len(results),
         "seed": int(seed),
         "generation": {"max_new_tokens": int(max_new_tokens), "temperature": float(temperature)},
