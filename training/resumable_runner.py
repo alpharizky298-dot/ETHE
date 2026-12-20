@@ -85,7 +85,7 @@ def evaluate(model, tokens, context, batch_size, device):
     total_loss = 0.0
     total_tokens = 0
     with torch.inference_mode():
-        for start in range(0, count, batch_size):
+        for start in range(0, count, context):
             indices = range(start, min(start + batch_size, count))
             x, y = get_batch(tokens, indices, context, device)
             logits = model(x)
@@ -119,12 +119,12 @@ def main():
 
     if args.steps_per_session < 1 or args.steps_per_session > 500:
         parser.error("--steps-per-session harus 1..500 (batas kebijakan sesi)")
-    if not 1 <= args.max_minutes <= 90:
-        parser.error("--max-minutes harus 1..90")
+    if not math.isfinite(args.max_minutes) or not 1 <= args.max_minutes <= 90:
+        parser.error("--max-minutes harus finite dan 1..90")
     if min(args.epochs, args.batch_size, args.context_length, args.checkpoint_every) < 1:
         parser.error("epochs, batch-size, context-length, checkpoint-every harus positif")
-    if args.learning_rate <= 0:
-        parser.error("--learning-rate harus positif")
+    if not math.isfinite(args.learning_rate) or args.learning_rate <= 0:
+        parser.error("--learning-rate harus finite dan positif")
 
     for path in (args.train, args.validation, args.tokenizer):
         if not Path(path).is_file():
@@ -142,6 +142,7 @@ def main():
     validation_tokens = read_jsonl_tokens(args.validation, tokenizer)
     train_windows = make_windows(train_tokens, args.context_length)
     make_windows(validation_tokens, args.context_length)
+    batches = math.ceil(train_windows / args.batch_size)
 
     data_hash = hashlib.sha256(
         (sha256_file(args.train) + sha256_file(args.validation)).encode("ascii")
@@ -167,10 +168,21 @@ def main():
             raise ValueError("Konfigurasi model berbeda dari checkpoint; resume dibatalkan")
         if checkpoint["tokenizer_sha256"] != tokenizer_hash or checkpoint["dataset_sha256"] != data_hash:
             raise ValueError("Hash tokenizer/dataset berbeda; resume dibatalkan")
-        model.load_state_dict(checkpoint["model_state_dict"], strict=True)
-        optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
+        if int(checkpoint.get("batch_size", -1)) != args.batch_size:
+            raise ValueError("Batch size berbeda/tidak tercatat pada checkpoint; resume dibatalkan")
+        if int(checkpoint.get("seed", -1)) != args.seed:
+            raise ValueError("Seed berbeda/tidak tercatat pada checkpoint; resume dibatalkan")
+        saved_lr = float(checkpoint.get("learning_rate", float("nan")))
+        if not math.isfinite(saved_lr) or not math.isclose(saved_lr, args.learning_rate, rel_tol=0.0, abs_tol=1e-15):
+            raise ValueError("Learning rate berbeda/tidak valid pada checkpoint; resume dibatalkan")
         start_epoch = int(checkpoint["epoch"])
         batch_offset = int(checkpoint["batch_offset"])
+        if start_epoch < 0 or start_epoch > args.epochs:
+            raise ValueError("Epoch cursor checkpoint berada di luar rentang training")
+        if not 0 <= batch_offset < batches:
+            raise ValueError("Posisi batch checkpoint tidak valid")
+        model.load_state_dict(checkpoint["model_state_dict"], strict=True)
+        optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
         global_step = int(checkpoint["global_step"])
         best_validation = float(checkpoint["best_validation_loss"])
         torch.set_rng_state(checkpoint["torch_rng_state"].cpu())
@@ -243,6 +255,7 @@ def main():
                     "cuda_rng_state": torch.cuda.get_rng_state_all() if device.type == "cuda" else [],
                     "seed": args.seed,
                     "learning_rate": args.learning_rate,
+                    "batch_size": args.batch_size,
                 }
                 atomic_save_checkpoint(latest_path, payload)
                 if improved:
@@ -294,6 +307,7 @@ def main():
         "cuda_rng_state": torch.cuda.get_rng_state_all() if device.type == "cuda" else [],
         "seed": args.seed,
         "learning_rate": args.learning_rate,
+        "batch_size": args.batch_size,
     }
     atomic_save_checkpoint(latest_path, final_payload)
     if improved or not best_path.exists():
