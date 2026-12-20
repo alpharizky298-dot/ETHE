@@ -108,7 +108,9 @@ class ETHEChatEngine:
             raise RuntimeError(self.load_error or "Model belum siap.")
         if not isinstance(message, str) or not message.strip():
             raise ValueError("Pesan tidak boleh kosong.")
-        if not isinstance(history, list):
+        if history is None:
+            history = []
+        elif not isinstance(history, list):
             raise ValueError("Riwayat percakapan harus berupa list.")
         if not math.isfinite(float(temperature)):
             raise ValueError("Temperature harus berupa angka terbatas.")
