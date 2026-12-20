@@ -107,9 +107,11 @@ Never commit secrets or private/raw datasets.
   GPU worker requires a separately provisioned runner and explicit budget.
 - The v0.7 runner resumes model weights, optimizer state, epoch/batch cursor,
   global step, validation-best metric, and Torch RNG state. It verifies model
-  configuration plus dataset/tokenizer hashes before resuming. There is no LR
-  scheduler in this runner, so no scheduler state is required. Resume behavior
-  still requires CI and a real Colab smoke test before a model run is trusted.
+  configuration, dataset/tokenizer hashes, batch size, seed, and learning rate
+  before resuming. Validation loss uses non-overlapping windows so each target
+  token is counted once. There is no LR scheduler in this runner, so no scheduler
+  state is required. Resume behavior still requires CI and a real Colab smoke
+  test before a model run is trusted.
 
 ## Running the v0.7 runner
 
