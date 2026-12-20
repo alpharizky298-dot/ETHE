@@ -45,7 +45,7 @@ class ResumableRunnerTests(unittest.TestCase):
             sample = (
                 "ETHE is an experimental language model. "
                 "This sample contains enough tokens for a short training smoke test. "
-            ) * 20
+            ) * 3
             row = json.dumps({"text": sample}, ensure_ascii=False) + "\n"
             train_path.write_text(row, encoding="utf-8")
             validation_path.write_text(row, encoding="utf-8")
