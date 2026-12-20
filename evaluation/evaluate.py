@@ -96,8 +96,11 @@ def main():
     parser.add_argument("--device", default=None)
     args = parser.parse_args()
 
-    result = evaluate_checkpoint(args.checkpoint, args.tokenizer, args.data, args.device)
     output = Path(args.output)
+    protected_inputs = {Path(args.checkpoint).resolve(), Path(args.tokenizer).resolve(), Path(args.data).resolve()}
+    if output.resolve() in protected_inputs:
+        parser.error("--output tidak boleh menimpa checkpoint, tokenizer, atau data evaluasi")
+    result = evaluate_checkpoint(args.checkpoint, args.tokenizer, args.data, args.device)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False, indent=2))
