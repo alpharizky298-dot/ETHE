@@ -1,105 +1,88 @@
 # ETHE
 
-ETHE is an experimental, open-source character-level language model built for learning how decoder-only Transformers work. It includes a tokenizer, text dataset, causal self-attention model, training loop, checkpoint resume, command-line generation, and a local web chat interface.
+ETHE is an experimental, open-source decoder-only language-model project. The repository contains the original character-level research prototype and the v0.6 SentencePiece release artifacts.
 
-> **Status:** educational prototype. The character-level model is not a general-purpose assistant. Its responses depend on the quality and size of the training corpus.
+> **Status:** research/learning project. ETHE v0.6 is not a production-ready general-purpose assistant and has not been shown to match modern large language models.
 
-## Features
+## Current release
 
-- Decoder-only Transformer with causal self-attention
-- Character-level tokenizer with vocabulary persistence
-- Next-character training objective
-- Contiguous train/validation split to avoid overlapping-window leakage
-- Validation loss and perplexity reporting
-- Checkpoint save/resume
-- Interactive command-line generation
-- Local Flask chat interface (ETHE Chat)
+- **Latest published checkpoint:** [ETHE v0.6](releases/v0.6/README.md)
+- **Checkpoint:** \`releases/v0.6/checkpoints/ethe_v0_6_best.pt\`
+- **SentencePiece model:** \`releases/v0.6/tokenizer/tokenizer.model\`
+- **Tokenizer vocabulary export:** \`releases/v0.6/tokenizer/vocab.json\`
+- **Training metrics:** \`releases/v0.6/training_metrics.json\`
 
-## Project structure
+The v0.6 release uses a SentencePiece BPE tokenizer and a decoder-only Transformer (embedding 128, 4 layers, 4 heads, context length 128). Its best recorded validation loss is 3.0053. This metric is meaningful only relative to the exact validation corpus and is not evidence of broad language ability.
 
-```text
-ETHE/
-├── app.py
-├── data/
-│   └── dataset.txt
-├── inference/
-│   ├── chat.py
-│   └── engine.py
-├── model/
-│   ├── aether.py
-│   └── config.py
-├── static/
-│   ├── chat.js
-│   └── style.css
-├── templates/
-│   └── chat.html
-├── tokenizer/
-│   └── tokenizer.py
-├── training/
-│   ├── dataset.py
-│   └── train.py
-├── test/
-│   └── test.py
-├── checkpoints/          # generated locally; do not commit large checkpoints
-├── requirements.txt
-└── README.md
-```
+## Install
 
-## Requirements
+Python 3.10+ is recommended.
 
-- Python 3.10+
-- PyTorch 2.0+
-- Flask 3.0+
-
-Install dependencies:
-
-```bash
+\`\`\`bash
+python -m venv .venv
+# Linux/macOS:
+source .venv/bin/activate
+# Windows:
+# .venv\\Scripts\\activate
+python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-```
+\`\`\`
 
-## Dataset
+Install a PyTorch build appropriate for your hardware from the official PyTorch installation selector if the default package is unsuitable.
 
-Put UTF-8 plain text in `data/dataset.txt`. Use a sufficiently large corpus with consistent character coverage. The validation segment must use characters that occur in the training segment. Keep datasets you have permission to use and document their sources.
+## Run v0.6 inference
 
-## Train the model
+From the repository root:
 
-Run commands from the repository root:
-
-```bash
-python -m training.train
-```
-
-Training writes `checkpoints/ethe_v0_3_latest.pt` and `checkpoints/vocab.json`. If the checkpoint exists, training resumes from its next epoch. To start fresh, move or delete that checkpoint and vocabulary file first.
-
-## Launch ETHE Chat
-
-After training has created the checkpoint and vocabulary:
-
-```bash
-python app.py
-```
-
-Open http://127.0.0.1:5000 in your browser. The server binds to localhost only. Stop it with Ctrl+C.
-
-If the model has not been trained yet, the web page still opens but the chat endpoint reports that training is required.
-
-## Command-line generation
-
-```bash
+\`\`\`bash
 python -m inference.chat
-```
+\`\`\`
 
-Type `exit` to stop.
+The inference engine loads the v0.6 checkpoint and matching SentencePiece model by default. To use different artifacts, instantiate \`ETHEChatEngine(checkpoint_path=..., tokenizer_path=...)\`.
+
+For the local web interface:
+
+\`\`\`bash
+python app.py
+\`\`\`
+
+Then open \`http://127.0.0.1:5000\`. The server binds to localhost. Do not expose the development server directly to the public internet.
+
+## Legacy character-level prototype
+
+The original training entry point, \`python -m training.train\`, still trains the character-level prototype and writes a v0.3-named checkpoint under \`checkpoints/\`. It is retained for historical reproducibility and is **not** the training pipeline used to produce the v0.6 release.
+
+The v0.5 trainer is also retained as an earlier experiment. Do not mix its checkpoint or vocabulary with v0.6 artifacts.
 
 ## Tests
 
-```bash
-python test/test.py
-```
+\`\`\`bash
+python -m unittest discover -s test -p "test*.py" -v
+python -m compileall -q model tokenizer training inference test
+\`\`\`
 
-## Limitations
+## Project structure
 
-ETHE currently uses character-level tokens, a small Transformer, and basic sampling. The current dataset is only a starting sample; meaningful dialogue requires a much larger, carefully prepared conversational corpus and substantial training. The web chat interface does not make the underlying model more capable. Do not use it for factual, medical, legal, or other high-stakes decisions.
+\`\`\`text
+ETHE/
+├── app.py
+├── data/
+├── inference/
+├── model/
+├── releases/v0.6/
+├── tokenizer/
+├── training/
+├── test/
+└── .github/workflows/ci.yml
+\`\`\`
+
+## Limitations and responsible use
+
+- The training corpus is small; the model may produce repetitive, incorrect, or incoherent text.
+- The validation result should not be interpreted as proof of generalization to unseen real-world data.
+- The repository does not yet contain a fully reproducible v0.6 training pipeline.
+- Do not rely on ETHE for medical, legal, financial, safety-critical, or other high-stakes decisions.
+- Use only datasets and dependencies whose licenses permit the intended use, and document their provenance.
 
 ## License
 

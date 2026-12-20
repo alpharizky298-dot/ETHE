@@ -1,37 +1,17 @@
-"""Interactive ETHE inference. Run: python -m inference.chat"""
-from pathlib import Path
+"""Interactive ETHE chat. Run: python -m inference.chat"""
+from inference.engine import ETHEChatEngine
 
-import torch
-
-from model.aether import AetherModel
-from model.config import AetherConfig
-from tokenizer.tokenizer import CharacterTokenizer
-
-CHECKPOINT_PATH = Path("checkpoints/ethe_v0_3_latest.pt")
-TOKENIZER_PATH = Path("checkpoints/vocab.json")
 
 def main():
-    if not CHECKPOINT_PATH.is_file() or not TOKENIZER_PATH.is_file():
-        raise FileNotFoundError(
-            "Checkpoint/tokenizer belum ada. Jalankan "
-            "'python -m training.train' dari root repository terlebih dahulu."
-        )
+    engine = ETHEChatEngine()
+    if not engine.ready:
+        raise RuntimeError(engine.load_error)
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    checkpoint = torch.load(CHECKPOINT_PATH, map_location=device, weights_only=False)
-    config = AetherConfig.from_dict(checkpoint["config"])
-    tokenizer = CharacterTokenizer.load(str(TOKENIZER_PATH))
-    if tokenizer.vocab_size != config.vocab_size:
-        raise ValueError("Vocabulary tidak cocok dengan checkpoint. Latih ulang model.")
-
-    model = AetherModel(config).to(device)
-    model.load_state_dict(checkpoint["model_state_dict"])
-    model.eval()
-
-    print("\n========== ETHE v0.3 ==========")
-    print(f"Device: {device}")
+    print("\n========== ETHE v0.6 ==========")
+    print(f"Device: {engine.device}")
     print("Ketik 'exit' untuk keluar.\n")
 
+    history = []
     while True:
         prompt = input("You: ").strip()
         if prompt.lower() == "exit":
@@ -40,16 +20,14 @@ def main():
         if not prompt:
             continue
         try:
-            token_ids = tokenizer.encode(prompt)
-        except ValueError as error:
-            print(f"ETHE: {error}")
-            continue
-
-        input_ids = torch.tensor([token_ids], dtype=torch.long, device=device)
-        output_ids = model.generate(input_ids, max_new_tokens=100, temperature=0.8)
-        new_tokens = output_ids[0, len(token_ids):].tolist()
-        print("ETHE:", tokenizer.decode(new_tokens))
-        print()
+            answer = engine.reply(prompt, history=history)
+            print("ETHE:", answer, "\n")
+            history.extend([
+                {"role": "user", "content": prompt},
+                {"role": "assistant", "content": answer},
+            ])
+        except (RuntimeError, ValueError) as exc:
+            print(f"ETHE: {exc}\n")
 
 
 if __name__ == "__main__":
