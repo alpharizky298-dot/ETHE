@@ -142,6 +142,11 @@ def main():
     latest_path = output_dir / "latest.pt"
     best_path = output_dir / "best.pt"
     metrics_path = output_dir / "metrics.json"
+    if not args.resume and any(path.exists() for path in (latest_path, best_path, metrics_path)):
+        raise FileExistsError(
+            f"Output training sudah berisi artefak di {output_dir}. "
+            "Gunakan --resume untuk melanjutkan checkpoint atau pilih output-dir baru."
+        )
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     tokenizer = SentencePieceTokenizer(args.tokenizer)
