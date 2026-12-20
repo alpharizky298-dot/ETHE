@@ -100,10 +100,33 @@ Never commit secrets or private/raw datasets.
 ## Current implementation status
 
 - Implemented in v0.7 foundation PR: deterministic data preparation, held-out
-  split generation, checkpoint evaluation, and CI tests.
+  split generation, checkpoint evaluation, a bounded resumable training runner,
+  and unit tests for checkpoint persistence.
 - Existing GitHub Actions runs tests; they do not provide a GPU.
 - Colab training remains a user-started/authorized session. A truly unattended
   GPU worker requires a separately provisioned runner and explicit budget.
-- The existing v0.6-compatible trainer is an experiment runner, not yet a
-  full-resume trainer. Do not claim automatic mid-run resume until optimizer,
-  scheduler, RNG, and global-step restoration are implemented and tested.
+- The v0.7 runner resumes model weights, optimizer state, epoch/batch cursor,
+  global step, validation-best metric, and Torch RNG state. It verifies model
+  configuration plus dataset/tokenizer hashes before resuming. There is no LR
+  scheduler in this runner, so no scheduler state is required. Resume behavior
+  still requires CI and a real Colab smoke test before a model run is trusted.
+
+## Running the v0.7 runner
+
+Prepare the JSONL splits first, then run from the repository root:
+
+```bash
+python -m training.resumable_runner --steps-per-session 500 --max-minutes 90
+```
+
+To continue from the latest verified checkpoint:
+
+```bash
+python -m training.resumable_runner --resume training/runs/v0.7/latest.pt
+```
+
+The runner defaults to 500 steps and 90 minutes maximum per session, writes
+`latest.pt`, `best.pt`, and `metrics.json`, and never writes into `releases/v0.6`.
+Keep these artifacts on private Drive storage unless deliberately reviewed for
+publication. A session is not considered a successful training experiment until
+its checkpoint reload and evaluation have been verified.
