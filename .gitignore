@@ -234,3 +234,17 @@ checkpoints/*.safetensors
 
 # Training logs
 logs/
+# ETHE project
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.env
+*.log
+.DS_Store
+
+# Temporary archives
+*.zip
+
+# Training temporary files
+runs/
+wandb/
