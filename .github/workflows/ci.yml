@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, "fix/**"]
   pull_request:
-    branches: [main]
+    branches: [main, "feat/v0.7-foundation"]
   workflow_dispatch:
 
 permissions:
@@ -33,7 +33,7 @@ jobs:
         run: python -m pip install Flask "sentencepiece>=0.2.0"
 
       - name: Compile Python files
-        run: python -m compileall -q app.py model tokenizer training inference test
+        run: python -m compileall -q app.py model tokenizer training inference evaluation test
 
       - name: Run unit and checkpoint integration tests
         run: python -m unittest discover -s test -p "test*.py" -v
