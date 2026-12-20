@@ -85,7 +85,7 @@ def iter_source_records(source, base_dir):
     return
 
 
-def build_dataset(config_path, output_dir, min_chars=40, max_chars=20000):
+def build_dataset(config_path, output_dir, min_chars=40, max_chars=20000, overwrite=False):
     config_path = Path(config_path).resolve()
     config = json.loads(config_path.read_text(encoding="utf-8"))
     sources = config.get("sources")
@@ -155,6 +155,12 @@ def build_dataset(config_path, output_dir, min_chars=40, max_chars=20000):
         raise ValueError("Kurang dari tiga record bersih dan unik. Tambahkan sumber/record yang sesuai.")
 
     dataset_path = output_dir / "dataset.txt"
+    manifest_path = output_dir / "dataset_manifest.json"
+    if not overwrite and (dataset_path.exists() or manifest_path.exists()):
+        raise FileExistsError(
+            f"Output dataset sudah ada di {output_dir}. Gunakan overwrite=True "
+            "atau --overwrite setelah memastikan file lama boleh diganti."
+        )
     temporary = output_dir / "dataset.txt.tmp"
     temporary.write_text("\n\n".join(texts) + "\n", encoding="utf-8")
     temporary.replace(dataset_path)
@@ -177,7 +183,6 @@ def build_dataset(config_path, output_dir, min_chars=40, max_chars=20000):
             "Review source terms, samples, provenance, and privacy before training or redistribution.",
         ],
     }
-    manifest_path = output_dir / "dataset_manifest.json"
     manifest_tmp = output_dir / "dataset_manifest.json.tmp"
     manifest_tmp.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     manifest_tmp.replace(manifest_path)
@@ -199,10 +204,11 @@ def main():
     parser.add_argument("--output-dir", default="data/built")
     parser.add_argument("--min-chars", type=int, default=40)
     parser.add_argument("--max-chars", type=int, default=20000)
+    parser.add_argument("--overwrite", action="store_true", help="Izinkan mengganti dataset dan manifest output yang sudah ada")
     args = parser.parse_args()
     if args.min_chars < 1 or args.max_chars < args.min_chars:
         parser.error("Batas karakter tidak valid.")
-    report = build_dataset(args.config, args.output_dir, args.min_chars, args.max_chars)
+    report = build_dataset(args.config, args.output_dir, args.min_chars, args.max_chars, args.overwrite)
     print(json.dumps(report, ensure_ascii=False, indent=2))
 
 
