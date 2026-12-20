@@ -1,6 +1,6 @@
 # ETHE v0.6
 
-Experimental decoder-only language model developed as an open-source research project.
+Experimental decoder-only language model release.
 
 ## Architecture
 
@@ -12,35 +12,37 @@ Experimental decoder-only language model developed as an open-source research pr
 - Context length: 128
 - Dropout: 0.1
 
-## Training
+## Training metrics
 
 - Optimizer: AdamW
 - Learning rate: 0.0003
 - Training epochs: 10
 - Loss function: Cross Entropy
-- Best validation loss: 3.0053
+- Best recorded validation loss: 3.0052743753
 
-## Release Contents
+See [training_metrics.json](training_metrics.json) for the epoch-by-epoch values. Validation loss is not a standalone measure of general-purpose capability; the dataset is small and the validation set may not represent real-world use.
 
-- `checkpoints/ethe_v0_6_best.pt`
-- `tokenizer/tokenizer.model`
-- `tokenizer/vocab.json`
-- `training_metrics.json`
+## Release contents
 
-## Limitations
+- \`checkpoints/ethe_v0_6_best.pt\`
+- \`tokenizer/tokenizer.model\`
+- \`tokenizer/vocab.json\`
+- \`training_metrics.json\`
 
-ETHE v0.6 is an experimental model, not a production-ready AI system.
+## Inference
 
-Its capabilities are limited by the size and quality of its training dataset.
-The validation result should not be interpreted as proof of generalization
-to unseen real-world data.
+From the repository root, install dependencies with \`python -m pip install -r requirements.txt\`, then run:
 
-## Reproducibility
+\`\`\`bash
+python -m inference.chat
+\`\`\`
 
-The checkpoint and tokenizer are provided as release artifacts.
-Training and inference source code should be reviewed alongside this release
-before attempting to reproduce the model.
+The repository inference engine uses the SentencePiece model file and the v0.6 checkpoint. Loading also checks that tokenizer vocabulary size matches the checkpoint configuration and that the model state dictionary matches the repository architecture. If loading fails, the error is reported rather than silently falling back to a different model.
+
+## Reproducibility and limitations
+
+The checkpoint and tokenizer are provided as release artifacts. A complete, independently reproducible v0.6 training pipeline and full dataset provenance are not yet included. ETHE v0.6 is an experimental model, not a production-ready AI system. Its capabilities are limited by the size and quality of its training data and compute.
 
 ## License
 
-ETHE is distributed under the MIT License. See the repository root LICENSE file.
+See the repository root [LICENSE](../../LICENSE).
