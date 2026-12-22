@@ -44,7 +44,7 @@ def read_sft_jsonl(path: str | Path) -> list[dict[str, Any]]:
             messages = record.get("messages")
             if not isinstance(messages, list) or len(messages) < 2:
                 raise ValueError(f"{source.name}:{line_number}: invalid messages list")
-            if messages[-1].get("role") != "assistant":
+            if not isinstance(messages[-1], dict) or messages[-1].get("role") != "assistant":
                 raise ValueError(f"{source.name}:{line_number}: final message must be assistant")
             for message in messages:
                 if (
