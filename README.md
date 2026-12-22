@@ -56,7 +56,7 @@ Conversation formatting + leakage checks
 ETHE/
 ├── ethe/
 │   ├── config/       # Validated configuration
-│   ├── data/         # Readers, cleaning, deduplication, splits
+│   ├── data/         # Readers, conversation schema, cleaning, deduplication, splits
 │   ├── models/       # Planned: base-model integration
 │   ├── training/     # Planned: SFT and adapter training
 │   ├── evaluation/   # Planned: benchmarks and regression checks
@@ -104,7 +104,7 @@ python scripts/prepare_data.py \
   --seed 42
 ```
 
-See [docs/dataset.md](docs/dataset.md). License metadata must be reviewed against original source terms; a non-empty license field is not legal verification.
+See [docs/dataset.md](docs/dataset.md) for the text corpus pipeline and [docs/instruction-dataset.md](docs/instruction-dataset.md) for the SFT conversation schema and preparation CLI. License metadata must be reviewed against original source terms; a non-empty license field is not legal verification.
 
 ## Development principles
 
