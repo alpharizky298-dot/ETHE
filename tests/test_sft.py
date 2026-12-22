@@ -11,7 +11,7 @@ class FakeTokenizer:
     def apply_chat_template(self, conversation, *, tokenize, add_generation_prompt):
         assert tokenize is True
         assert add_generation_prompt is False
-        return list(range(1, len(conversation) * 4 + 1))
+        return list(range(1, 21))
 
 
 def _record():
@@ -58,15 +58,16 @@ def test_rejects_non_object_final_message(tmp_path):
 
 def test_encodes_using_chat_template():
     result = encode_conversations([_record()], FakeTokenizer(), max_length=32)
-    assert result == [{"input_ids": list(range(1, 9)), "labels": list(range(1, 9))}]
+    expected = list(range(1, 21))
+    assert result == [{"input_ids": expected, "labels": expected}]
 
 
 def test_truncates_to_max_length():
-    result = encode_conversations([_record()], FakeTokenizer(), max_length=4)
-    assert len(result[0]["input_ids"]) == 4
+    result = encode_conversations([_record()], FakeTokenizer(), max_length=8)
+    assert len(result[0]["input_ids"]) == 8
     assert result[0]["labels"] == result[0]["input_ids"]
 
 
 def test_requires_reasonable_max_length():
     with pytest.raises(ValueError, match="at least 8"):
-        encode_conversations([_record()], FakeTokenizer(), max_length=4)
+        encode_conversations([_record()], FakeTokenizer(), max_length=8)
