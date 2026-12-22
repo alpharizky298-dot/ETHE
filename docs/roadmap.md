@@ -20,9 +20,9 @@ Milestones are complete only when implementation, tests, documentation, and CI v
 - [x] 04 — General-purpose instruction dataset (text schema, validator, deterministic split CLI, manifest, and synthetic tests; CI passed)
   - Add reviewed Indonesian/English, math, science, reasoning, writing, and coding corpora only after rights/privacy review.
   - Add near-duplicate and benchmark-contamination checks before real training.
-- [ ] 05 — Parameter-efficient fine-tuning (initial text-only LoRA SFT engine and tests added; CI validation pending)
+- [ ] 05 — Parameter-efficient fine-tuning (text-only LoRA SFT engine with assistant-only loss masking implemented; CI validation pending)
   - Pin and verify the exact base-model revision before a real run.
-  - Add assistant-only loss masking after template-specific boundary tests.
+  - Validate the Qwen chat-template mask against the pinned tokenizer revision.
   - Add QLoRA only after compatibility and memory tests.
 - [ ] 06 — Training operations
   - Add reproducible experiment tracking, logging, checkpoint rotation, resource limits, and runtime validation.
