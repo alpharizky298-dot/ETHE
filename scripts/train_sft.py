@@ -187,7 +187,10 @@ def main() -> None:
             "train_examples": len(train_examples),
             "validation_examples": len(validation_examples),
         },
-        "note": "Text-only SFT; assistant-message tokens are supervised, user/system tokens are masked.",
+        "note": (
+            "Text-only SFT; assistant-message tokens are supervised, "
+            "user/system tokens are masked."
+        ),
     }
     _write_json(output_dir / "experiment-manifest.json", manifest)
 
