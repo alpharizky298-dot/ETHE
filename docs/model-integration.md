@@ -27,9 +27,7 @@ select the appropriate PyTorch build first using the official PyTorch installati
 selector, then install the remaining packages:
 
 ```bash
-pip install -e ".[training]" --no-deps
-pip install "transformers @ git+https://github.com/huggingface/transformers.git@main"
-pip install accelerate peft pillow torchvision
+pip install -e ".[training]"
 ```
 
 Alternatively, review `requirements-training.txt` and install its packages after
