@@ -1,0 +1,157 @@
+"""Tests for the general-purpose conversation dataset pipeline."""
+
+import json
+
+import pytest
+
+from ethe.data.conversations import (
+    Conversation,
+    Message,
+    prepare_conversation_dataset,
+    read_conversations,
+)
+
+
+def _sample(index: int) -> dict:
+    return {
+        "id": f"sample-{index}",
+        "source": "ETHE synthetic tests",
+        "license": "CC0-1.0",
+        "messages": [
+            {"role": "system", "content": "Be helpful."},
+            {"role": "user", "content": f"Question {index}?"},
+            {"role": "assistant", "content": f"Answer {index}."},
+        ],
+    }
+
+
+def _write_jsonl(path, rows):
+    path.write_text(
+        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+        encoding="utf-8",
+    )
+
+
+def test_reads_valid_conversation_jsonl(tmp_path):
+    source = tmp_path / "conversations.jsonl"
+    _write_jsonl(source, [_sample(1)])
+    records = read_conversations(source)
+    assert records == [
+        Conversation(
+            messages=(
+                Message(role="system", content="Be helpful."),
+                Message(role="user", content="Question 1?"),
+                Message(role="assistant", content="Answer 1."),
+            ),
+            source="ETHE synthetic tests",
+            license="CC0-1.0",
+            conversation_id="sample-1",
+        )
+    ]
+
+
+@pytest.mark.parametrize(
+    "messages, message",
+    [
+        ([{"role": "assistant", "content": "Hello"}], "at least two"),
+        (
+            [
+                {"role": "user", "content": "Hi"},
+                {"role": "user", "content": "Again"},
+                {"role": "assistant", "content": "Hello"},
+            ],
+            "expected assistant",
+        ),
+        (
+            [
+                {"role": "user", "content": "Hi"},
+                {"role": "assistant", "content": "Hello"},
+                {"role": "system", "content": "Late system"},
+            ],
+            "final message must be an assistant",
+        ),
+        (
+            [
+                {"role": "user", "content": "Hi"},
+                {"role": "assistant", "content": "Hello"},
+                {"role": "user", "content": "Follow-up"},
+            ],
+            "final message must be an assistant",
+        ),
+        (
+            [
+                {"role": "user", "content": "Hi"},
+                {"role": "tool", "content": "result"},
+                {"role": "assistant", "content": "Hello"},
+            ],
+            "unsupported role",
+        ),
+        (
+            [
+                {"role": "user", "content": " "},
+                {"role": "assistant", "content": "Hello"},
+            ],
+            "non-empty string",
+        ),
+    ],
+)
+def test_rejects_invalid_message_sequences(tmp_path, messages, message):
+    source = tmp_path / "invalid.jsonl"
+    _write_jsonl(
+        source,
+        [{"source": "test", "license": "CC0-1.0", "messages": messages}],
+    )
+    with pytest.raises(ValueError, match=message):
+        read_conversations(source)
+
+
+def test_rejects_missing_license_by_default(tmp_path):
+    source = tmp_path / "missing-license.jsonl"
+    row = _sample(1)
+    row["license"] = "unspecified"
+    _write_jsonl(source, [row, _sample(2), _sample(3)])
+    with pytest.raises(ValueError, match="no explicit license metadata"):
+        prepare_conversation_dataset(source, tmp_path / "out")
+
+
+def test_prepares_reproducible_splits_and_manifest(tmp_path):
+    source = tmp_path / "conversations.jsonl"
+    rows = [_sample(index) for index in range(12)]
+    rows.append(_sample(0))
+    _write_jsonl(source, rows)
+
+    first_output = tmp_path / "first"
+    second_output = tmp_path / "second"
+    first = prepare_conversation_dataset(source, first_output, seed=17)
+    second = prepare_conversation_dataset(source, second_output, seed=17)
+
+    assert first == second
+    assert first["counts"] == {
+        "raw": 13,
+        "duplicates_removed": 1,
+        "unique": 12,
+        "train": 10,
+        "validation": 1,
+        "test": 1,
+    }
+    for name in ("train", "validation", "test"):
+        assert (first_output / f"{name}.jsonl").read_bytes() == (
+            second_output / f"{name}.jsonl"
+        ).read_bytes()
+    manifest = json.loads((first_output / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["leakage_check"].startswith("exact conversation duplicates")
+    assert manifest["license_counts"] == {"CC0-1.0": 12}
+
+
+def test_rejects_non_jsonl_input(tmp_path):
+    source = tmp_path / "conversations.txt"
+    source.write_text("not jsonl", encoding="utf-8")
+    with pytest.raises(ValueError, match="\.jsonl"):
+        read_conversations(source)
+
+
+def test_rejects_invalid_jsonl(tmp_path):
+    source = tmp_path / "broken.jsonl"
+    source.write_text("{broken}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="invalid JSON"):
+        read_conversations(source)
