@@ -49,7 +49,7 @@ def test_rejects_non_object_final_message(tmp_path):
     source = tmp_path / "bad-final.jsonl"
     row = {"messages": [{"role": "user", "content": "Hi"}, None]}
     source.write_text(
-        json.dumps(row) + "\\n",
+        json.dumps(row) + "\n",
         encoding="utf-8",
     )
     with pytest.raises(ValueError, match="final message"):
