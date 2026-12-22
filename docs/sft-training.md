@@ -10,8 +10,11 @@ model's own chat template and keeps the base model frozen through PEFT adapters.
 - Verify the model card, license, tokenizer/chat template, Transformers version,
   architecture support, and available GPU memory before a real run.
 - Use only approved datasets with reviewed source terms and privacy checks.
-- The current baseline supervises all rendered tokens, including user/system
-  tokens. Assistant-only loss masking is not implemented yet.
+- Assistant-only loss masking is implemented for the supported Qwen chat-template
+  structure. The trainer wraps the assistant branch in Jinja generation markers,
+  then uses Transformers' `assistant_masks` to set user/system labels to `-100`.
+  Unsupported or changed template structures fail closed instead of silently
+  training on the wrong tokens.
 - This is text-only. Multimodal examples, packing, QLoRA, distributed training,
   and automatic memory estimation are not supported.
 - Training is not run by CI. Checkpoints and outputs are ignored by Git.
@@ -63,6 +66,8 @@ external storage when using an ephemeral Colab runtime.
 ## Current limitations
 
 The formatter truncates sequences to `max_length`; it does not pack examples.
-Loss is calculated over the complete chat-template sequence. Evaluation is
-validation-loss based only, not a quality benchmark. Review generation behavior
-against the untouched base model before describing the adapter as useful.
+Assistant message tokens (including their message boundary tokens) contribute to
+loss; system/user tokens are masked with `-100`. This is a text-only path, not a
+multimodal training pipeline. Evaluation is validation-loss based only, not a
+quality benchmark. Review generation behavior against the untouched base model
+before describing the adapter as useful.
