@@ -1,0 +1,255 @@
+"""Validated conversation records and deterministic SFT dataset preparation."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections import Counter
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any
+
+from ethe.data.splitting import split_records
+
+_ALLOWED_ROLES = {"system", "user", "assistant"}
+
+
+@dataclass(frozen=True)
+class Message:
+    """One message in a supervised conversation."""
+
+    role: str
+    content: str
+
+
+@dataclass(frozen=True)
+class Conversation:
+    """A conversation plus source and licensing provenance."""
+
+    messages: tuple[Message, ...]
+    source: str = "unknown"
+    license: str = "unspecified"
+    conversation_id: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize to the canonical JSONL representation."""
+        result: dict[str, Any] = {
+            "messages": [asdict(message) for message in self.messages],
+            "source": self.source,
+            "license": self.license,
+        }
+        if self.conversation_id is not None:
+            result["id"] = self.conversation_id
+        return result
+
+
+def _parse_conversation(
+    item: object, *, source_name: str, line_number: int
+) -> Conversation:
+    prefix = f"{source_name}:{line_number}"
+    if not isinstance(item, dict):
+        raise ValueError(f"{prefix}: each JSONL row must be an object")
+
+    raw_messages = item.get("messages")
+    if not isinstance(raw_messages, list) or len(raw_messages) < 2:
+        raise ValueError(f"{prefix}: 'messages' must be a list with at least two messages")
+
+    messages: list[Message] = []
+    for index, raw_message in enumerate(raw_messages, start=1):
+        if not isinstance(raw_message, dict):
+            raise ValueError(f"{prefix}: message {index} must be an object")
+        role = raw_message.get("role")
+        content = raw_message.get("content")
+        if role not in _ALLOWED_ROLES:
+            raise ValueError(
+                f"{prefix}: message {index} has unsupported role; "
+                "allowed roles are system, user, assistant"
+            )
+        if not isinstance(content, str) or not content.strip():
+            raise ValueError(f"{prefix}: message {index} content must be a non-empty string")
+        messages.append(Message(role=role, content=content.strip()))
+
+    if messages[0].role == "assistant":
+        raise ValueError(f"{prefix}: a conversation cannot begin with assistant")
+    if sum(message.role == "user" for message in messages) == 0:
+        raise ValueError(f"{prefix}: conversation must contain a user message")
+    if messages[-1].role != "assistant":
+        raise ValueError(f"{prefix}: final message must be an assistant response")
+
+    expected = "user"
+    for index, message in enumerate(messages):
+        if message.role == "system":
+            if index != 0:
+                raise ValueError(f"{prefix}: system message is only allowed at the beginning")
+            continue
+        if message.role != expected:
+            raise ValueError(
+                f"{prefix}: expected {expected} at message {index + 1}, got {message.role}"
+            )
+        expected = "assistant" if expected == "user" else "user"
+
+    source = item.get("source", source_name)
+    license_name = item.get("license", "unspecified")
+    conversation_id = item.get("id")
+    if not isinstance(source, str) or not source.strip():
+        raise ValueError(f"{prefix}: source must be a non-empty string")
+    if not isinstance(license_name, str) or not license_name.strip():
+        raise ValueError(f"{prefix}: license must be a non-empty string")
+    if conversation_id is not None and (
+        not isinstance(conversation_id, str) or not conversation_id.strip()
+    ):
+        raise ValueError(f"{prefix}: id must be null or a non-empty string")
+
+    return Conversation(
+        messages=tuple(messages),
+        source=source.strip(),
+        license=license_name.strip(),
+        conversation_id=conversation_id.strip() if conversation_id else None,
+    )
+
+
+def read_conversations(path: str | Path) -> list[Conversation]:
+    """Read and validate conversation JSONL records."""
+    input_path = Path(path)
+    if not input_path.is_file():
+        raise FileNotFoundError(f"conversation dataset not found: {input_path}")
+    if input_path.suffix.lower() != ".jsonl":
+        raise ValueError("conversation datasets must use the .jsonl format")
+
+    conversations: list[Conversation] = []
+    with input_path.open("r", encoding="utf-8-sig") as handle:
+        for line_number, line in enumerate(handle, start=1):
+            if not line.strip():
+                continue
+            try:
+                item = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise ValueError(
+                    f"{input_path.name}:{line_number}: invalid JSON: {exc.msg}"
+                ) from exc
+            conversations.append(
+                _parse_conversation(item, source_name=input_path.name, line_number=line_number)
+            )
+    return conversations
+
+
+def _fingerprint(conversation: Conversation) -> str:
+    canonical = [
+        {"role": message.role, "content": message.content}
+        for message in conversation.messages
+    ]
+    payload = json.dumps(canonical, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _write_jsonl(path: Path, conversations: list[Conversation]) -> None:
+    with path.open("w", encoding="utf-8", newline="\n") as handle:
+        for conversation in conversations:
+            handle.write(
+                json.dumps(conversation.to_dict(), ensure_ascii=False, sort_keys=True) + "\n"
+            )
+
+
+def prepare_conversation_dataset(
+    input_path: str | Path,
+    output_dir: str | Path,
+    *,
+    train_ratio: float = 0.8,
+    validation_ratio: float = 0.1,
+    test_ratio: float = 0.1,
+    seed: int = 42,
+    require_license: bool = True,
+) -> dict[str, Any]:
+    """Validate, deduplicate, split, and write conversation JSONL plus a manifest."""
+    input_file = Path(input_path)
+    output_path = Path(output_dir)
+    if input_file.resolve() == output_path.resolve():
+        raise ValueError("output directory must not be the input file")
+
+    records = read_conversations(input_file)
+    seen: set[str] = set()
+    unique: list[Conversation] = []
+    duplicates = 0
+    for record in records:
+        fingerprint = _fingerprint(record)
+        if fingerprint in seen:
+            duplicates += 1
+            continue
+        seen.add(fingerprint)
+        unique.append(record)
+
+    missing_license = sum(
+        record.license.strip().lower() in {"", "unspecified", "unknown", "none"}
+        for record in unique
+    )
+    if require_license and missing_license:
+        raise ValueError(
+            f"{missing_license} conversations have no explicit license metadata; "
+            "review source terms before preparing training data"
+        )
+
+    train, validation, test = split_records(
+        unique,
+        train_ratio=train_ratio,
+        validation_ratio=validation_ratio,
+        test_ratio=test_ratio,
+        seed=seed,
+    )
+    split_fingerprints = {
+        name: {_fingerprint(record) for record in partition}
+        for name, partition in (
+            ("train", train),
+            ("validation", validation),
+            ("test", test),
+        )
+    }
+    if (
+        split_fingerprints["train"] & split_fingerprints["validation"]
+        or split_fingerprints["train"] & split_fingerprints["test"]
+        or split_fingerprints["validation"] & split_fingerprints["test"]
+    ):
+        raise RuntimeError("conversation leakage detected between dataset splits")
+
+    output_path.mkdir(parents=True, exist_ok=True)
+    for name, partition in (
+        ("train", train),
+        ("validation", validation),
+        ("test", test),
+    ):
+        _write_jsonl(output_path / f"{name}.jsonl", partition)
+
+    license_counts = dict(sorted(Counter(record.license for record in unique).items()))
+    source_counts = dict(sorted(Counter(record.source for record in unique).items()))
+    manifest: dict[str, Any] = {
+        "schema_version": 1,
+        "input_file": input_file.name,
+        "seed": seed,
+        "ratios": {
+            "train": train_ratio,
+            "validation": validation_ratio,
+            "test": test_ratio,
+        },
+        "counts": {
+            "raw": len(records),
+            "duplicates_removed": duplicates,
+            "unique": len(unique),
+            "train": len(train),
+            "validation": len(validation),
+            "test": len(test),
+        },
+        "missing_license_metadata": missing_license,
+        "license_counts": license_counts,
+        "source_counts": source_counts,
+        "fingerprint_algorithm": "sha256(canonical role/content messages)",
+        "leakage_check": "exact conversation duplicates checked across splits",
+        "limitations": [
+            "License metadata is not legal verification; source terms require human review.",
+            "Exact duplicate detection does not detect semantic or near-duplicate leakage.",
+            "Privacy and personal-data review must be completed before training.",
+            "This schema supports text conversations; multimodal payloads are not supported yet.",
+        ],
+    }
+    with (output_path / "manifest.json").open("w", encoding="utf-8") as handle:
+        json.dump(manifest, handle, ensure_ascii=False, indent=2, sort_keys=True)
+        handle.write("\n")
+    return manifest
