@@ -18,10 +18,10 @@ Milestones are complete only when implementation, automated tests, documentation
   - Verify the exact Qwen model repository, revision, model card, license, tokenizer, chat template, Transformers compatibility, and supported hardware.
   - Add a model registry/configuration with explicit base-model identity.
   - Implement a lazy loader; do not download weights in CI.
-- [ ] 04 — General-purpose instruction dataset
-  - Define a normalized conversation schema.
-  - Convert approved sources to the foundation model's supported chat template.
-  - Create train/validation/test datasets with leakage checks and provenance.
+- [ ] 04 — General-purpose instruction dataset (schema, validator, deterministic split CLI, manifest, and synthetic tests implemented; CI validation pending)
+  - Apply the verified foundation model's chat template during the training-data formatting stage.
+  - Add reviewed Indonesian/English, math, science, reasoning, writing, and coding corpora only after rights/privacy review.
+  - Add near-duplicate and benchmark-contamination checks before real training.
 - [ ] 05 — Parameter-efficient fine-tuning
   - Add SFT with LoRA first; add QLoRA after compatibility and memory tests.
   - Record adapter target modules, rank, alpha, dropout, sequence length, and quantization settings.
