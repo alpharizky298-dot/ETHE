@@ -2,8 +2,8 @@
 
 import csv
 import json
-from pathlib import Path
 from collections.abc import Iterator
+from pathlib import Path
 
 from ethe.data.records import TextRecord
 
@@ -57,9 +57,13 @@ def read_records(path: str | Path, text_column: str = "text") -> Iterator[TextRe
                         f"{source_name}:{line_number}: invalid JSON: {exc.msg}"
                     ) from exc
                 if not isinstance(item, dict):
-                    raise ValueError(\n                        f"{source_name}:{line_number}: each JSONL row must be an object"\n                    )
+                    raise ValueError(
+                        f"{source_name}:{line_number}: each JSONL row must be an object"
+                    )
                 yield _record_from_mapping(
-                    item, text_column=text_column, source_name=source_name,
+                    item,
+                    text_column=text_column,
+                    source_name=source_name,
                     line_number=line_number,
                 )
         return
@@ -71,7 +75,9 @@ def read_records(path: str | Path, text_column: str = "text") -> Iterator[TextRe
                 raise ValueError(f"{source_name}: CSV must contain a '{text_column}' column")
             for line_number, item in enumerate(reader, start=2):
                 yield _record_from_mapping(
-                    item, text_column=text_column, source_name=source_name,
+                    item,
+                    text_column=text_column,
+                    source_name=source_name,
                     line_number=line_number,
                 )
         return
