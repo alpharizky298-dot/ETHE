@@ -2,9 +2,9 @@
 
 import json
 
-from ethe.training.sft import encode_conversations, read_sft_jsonl
-
 import pytest
+
+from ethe.training.sft import encode_conversations, read_sft_jsonl
 
 
 TRAINING_TEMPLATE = (
