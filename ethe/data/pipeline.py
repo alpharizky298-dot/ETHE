@@ -1,0 +1,97 @@
+"""End-to-end dataset preparation pipeline."""
+
+import json
+from pathlib import Path
+from typing import Any
+
+from ethe.data.cleaning import clean_record
+from ethe.data.deduplication import deduplicate_records
+from ethe.data.readers import read_records
+from ethe.data.records import TextRecord
+from ethe.data.splitting import split_records
+
+
+def _write_jsonl(path: Path, records: list[TextRecord]) -> None:
+    with path.open("w", encoding="utf-8", newline="\n") as handle:
+        for record in records:
+            handle.write(json.dumps(record.to_dict(), ensure_ascii=False) + "\n")
+
+
+def prepare_dataset(
+    input_path: str | Path,
+    output_dir: str | Path,
+    *,
+    train_ratio: float = 0.8,
+    validation_ratio: float = 0.1,
+    test_ratio: float = 0.1,
+    seed: int = 42,
+    text_column: str = "text",
+    require_license: bool = False,
+) -> dict[str, Any]:
+    """Read, clean, deduplicate, split, and write a dataset plus manifest."""
+    input_file = Path(input_path)
+    output_path = Path(output_dir)
+    if input_file.resolve() == output_path.resolve():
+        raise ValueError("output directory must not be the input file")
+
+    raw_records = list(read_records(input_file, text_column=text_column))
+    cleaned: list[TextRecord] = []
+    removed_empty = 0
+    for record in raw_records:
+        normalized = clean_record(record)
+        if normalized is None:
+            removed_empty += 1
+        else:
+            cleaned.append(normalized)
+
+    unique, duplicate_count = deduplicate_records(cleaned)
+    missing_license = sum(
+        record.license.strip().lower() in {"", "unspecified", "unknown", "none"}
+        for record in unique
+    )
+    if require_license and missing_license:
+        raise ValueError(
+            f"{missing_license} records have no explicit license; "
+            "provide license metadata or disable --require-license"
+        )
+
+    train, validation, test = split_records(
+        unique,
+        train_ratio=train_ratio,
+        validation_ratio=validation_ratio,
+        test_ratio=test_ratio,
+        seed=seed,
+    )
+    output_path.mkdir(parents=True, exist_ok=True)
+    _write_jsonl(output_path / "train.jsonl", train)
+    _write_jsonl(output_path / "validation.jsonl", validation)
+    _write_jsonl(output_path / "test.jsonl", test)
+
+    manifest: dict[str, Any] = {
+        "input_file": input_file.name,
+        "input_format": input_file.suffix.lower().lstrip("."),
+        "seed": seed,
+        "ratios": {
+            "train": train_ratio,
+            "validation": validation_ratio,
+            "test": test_ratio,
+        },
+        "counts": {
+            "raw": len(raw_records),
+            "removed_empty": removed_empty,
+            "removed_duplicates": duplicate_count,
+            "unique": len(unique),
+            "train": len(train),
+            "validation": len(validation),
+            "test": len(test),
+        },
+        "records_missing_license": missing_license,
+        "license_note": (
+            "Metadata is user-supplied and does not establish legal permission "
+            "to use the source for model training."
+        ),
+    }
+    with (output_path / "manifest.json").open("w", encoding="utf-8") as handle:
+        json.dump(manifest, handle, ensure_ascii=False, indent=2)
+        handle.write("\n")
+    return manifest
