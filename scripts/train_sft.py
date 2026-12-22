@@ -40,15 +40,15 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _validate_config(config: dict[str, Any]) -> None:
+def _validate_config(config: dict[str, Any], *, require_revision: bool = True) -> None:
     model = config["model"]
     data = config["data"]
     lora = config["lora"]
     training = config["training"]
     if not model.get("model_id"):
         raise ValueError("model.model_id is required")
-    if not model.get("revision"):
-        raise ValueError("model.revision must be pinned to an immutable model commit")
+    if require_revision and not model.get("revision"):
+        raise ValueError("model.revision must be pinned to an immutable model commit before training")
     for key in ("train_file", "validation_file"):
         if not data.get(key):
             raise ValueError(f"data.{key} is required")
@@ -58,11 +58,6 @@ def _validate_config(config: dict[str, Any]) -> None:
         raise ValueError("training.max_steps cannot be negative")
     if int(training.get("max_steps", 0)) == 0 and float(training.get("epochs", 0)) <= 0:
         raise ValueError("set positive training.epochs or training.max_steps")
-    create_lora_config(
-        rank=int(lora["rank"]),
-        alpha=int(lora["alpha"]),
-        dropout=float(lora["dropout"]),
-    ) if False else None
     if int(lora.get("rank", 0)) < 1 or int(lora.get("alpha", 0)) < 1:
         raise ValueError("LoRA rank and alpha must be positive")
     if not 0 <= float(lora.get("dropout", -1)) < 1:
@@ -82,7 +77,7 @@ def main() -> None:
     args = parser.parse_args()
 
     config = _load_config(args.config)
-    _validate_config(config)
+    _validate_config(config, require_revision=not args.dry_run)
     train_path = Path(config["data"]["train_file"])
     validation_path = Path(config["data"]["validation_file"])
     train_records = read_sft_jsonl(train_path)
@@ -92,6 +87,8 @@ def main() -> None:
 
     print(f"Validated {len(train_records)} training and {len(validation_records)} validation conversations.")
     if args.dry_run:
+        if not config["model"].get("revision"):
+            print("WARNING: model.revision is not pinned; a real training run is blocked until it is set.")
         print("Dry run complete. No model weights were downloaded and no training was started.")
         return
 
