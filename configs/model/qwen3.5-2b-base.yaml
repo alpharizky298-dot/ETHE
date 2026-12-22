@@ -1,0 +1,8 @@
+# ETHE foundation model candidate.
+# Pin a reviewed model revision before any reproducible training run.
+model_id: Qwen/Qwen3.5-2B-Base
+revision: null
+model_type: image_text_to_text
+trust_remote_code: false
+load_dtype: auto
+device_map: auto
