@@ -1,0 +1,23 @@
+# Defaults for supervised instruction fine-tuning data preparation.
+input_format: jsonl
+schema_version: 1
+text_only: true
+require_license_metadata: true
+split:
+  train: 0.8
+  validation: 0.1
+  test: 0.1
+  seed: 42
+validation:
+  require_user_message: true
+  require_final_assistant: true
+  allow_system_message_only_at_start: true
+  allowed_roles:
+    - system
+    - user
+    - assistant
+deduplication:
+  algorithm: sha256
+  include_roles: true
+  normalize_unicode: false
+  exact_match_only: true
