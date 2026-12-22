@@ -108,7 +108,7 @@ def main() -> None:
         import torch
         from peft import get_peft_model
         from transformers import (
-            AutoModelForImageTextToText,
+            AutoModelForMultimodalLM,
             AutoProcessor,
             Trainer,
             TrainingArguments,
@@ -130,7 +130,7 @@ def main() -> None:
         if tokenizer.eos_token_id is None:
             raise ValueError("tokenizer must define pad_token_id or eos_token_id")
         tokenizer.pad_token = tokenizer.eos_token
-    model = AutoModelForImageTextToText.from_pretrained(
+    model = AutoModelForMultimodalLM.from_pretrained(
         model_cfg["model_id"],
         revision=model_cfg["revision"],
         torch_dtype="auto",
@@ -187,7 +187,7 @@ def main() -> None:
             "train_examples": len(train_examples),
             "validation_examples": len(validation_examples),
         },
-        "note": "Text-only SFT; all rendered chat-template tokens are supervised.",
+        "note": "Text-only SFT; assistant-message tokens are supervised, user/system tokens are masked.",
     }
     _write_json(output_dir / "experiment-manifest.json", manifest)
 
