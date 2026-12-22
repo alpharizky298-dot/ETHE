@@ -114,7 +114,8 @@ def create_lora_config(
     try:
         from peft import LoraConfig
     except ImportError as exc:
-        raise ImportError("Install training dependencies to use LoRA: pip install -e '.[training]'") from exc
+        message = "Install training dependencies to use LoRA: pip install -e '.[training]'"
+        raise ImportError(message) from exc
     return LoraConfig(
         r=rank,
         lora_alpha=alpha,
