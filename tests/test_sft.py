@@ -70,4 +70,4 @@ def test_truncates_to_max_length():
 
 def test_requires_reasonable_max_length():
     with pytest.raises(ValueError, match="at least 8"):
-        encode_conversations([_record()], FakeTokenizer(), max_length=8)
+        encode_conversations([_record()], FakeTokenizer(), max_length=4)
