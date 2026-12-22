@@ -3,7 +3,7 @@
 import csv
 import json
 from pathlib import Path
-from typing import Iterator
+from collections.abc import Iterator
 
 from ethe.data.records import TextRecord
 
@@ -57,7 +57,7 @@ def read_records(path: str | Path, text_column: str = "text") -> Iterator[TextRe
                         f"{source_name}:{line_number}: invalid JSON: {exc.msg}"
                     ) from exc
                 if not isinstance(item, dict):
-                    raise ValueError(f"{source_name}:{line_number}: each JSONL row must be an object")
+                    raise ValueError(\n                        f"{source_name}:{line_number}: each JSONL row must be an object"\n                    )
                 yield _record_from_mapping(
                     item, text_column=text_column, source_name=source_name,
                     line_number=line_number,
