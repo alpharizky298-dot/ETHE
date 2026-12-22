@@ -2,7 +2,7 @@
 
 **ETHE** is an open-source research project for learning how to build, train, evaluate, and improve language models from first principles.
 
-> **Project status:** early foundation stage (v0.1.0). The repository is being rebuilt as a modular research codebase. No production-ready assistant or competitive general-purpose model is claimed.
+> **Project status:** early research foundation (v0.1.0). The repository is being rebuilt as a modular research codebase. No production-ready assistant or competitive general-purpose model is claimed.
 
 ## Project goals
 
@@ -16,18 +16,19 @@
 
 ```text
 ETHE/
-├── ethe/                 # Installable Python package
+├── ethe/
+│   ├── config/           # Validated YAML configuration
+│   ├── data/             # Dataset readers, cleaning, deduplication, splits
 │   └── utils/            # Shared utilities
-├── configs/              # Model, data, and training configurations (planned)
+├── configs/              # Model, data, and training configurations
 ├── data/                 # Dataset workspace; large/private data is not committed
-├── scripts/              # Reproducible command-line entry points (planned)
+├── scripts/              # Reproducible command-line entry points
 ├── tests/                # Automated tests
-├── notebooks/            # Exploratory experiments (planned)
 ├── docs/                 # Technical documentation and roadmap
 └── .github/workflows/    # Continuous integration
 ```
 
-See [docs/architecture.md](docs/architecture.md) for design principles and [docs/roadmap.md](docs/roadmap.md) for milestones.
+See [docs/architecture.md](docs/architecture.md), [docs/dataset.md](docs/dataset.md), and [docs/roadmap.md](docs/roadmap.md).
 
 ## Quick start
 
@@ -51,6 +52,19 @@ ruff check .
 pytest
 ```
 
+## Prepare a dataset
+
+The preparation pipeline accepts TXT, JSONL, and CSV files:
+
+```bash
+python scripts/prepare_data.py \
+  --input data/raw/corpus.jsonl \
+  --output-dir data/processed \
+  --seed 42
+```
+
+It writes train, validation, and test JSONL files plus a manifest. See [docs/dataset.md](docs/dataset.md) for input schemas, provenance requirements, and limitations.
+
 For PyTorch installation on a specific CPU/CUDA platform, use the official selector at https://pytorch.org/get-started/locally/.
 
 ## Development principles
@@ -70,7 +84,7 @@ Only use data whose terms permit the intended processing and training. Remove pr
 
 ## Roadmap
 
-The initial milestones are repository foundation, configuration, dataset pipeline, tokenizer, Transformer components, language model, training engine, evaluation, and inference. A milestone is considered complete only after its tests and documentation pass.
+The milestones are repository foundation, configuration, dataset pipeline, tokenizer, Transformer components, language model, training engine, evaluation, and inference. A milestone is considered complete only after its tests and documentation pass.
 
 ## License
 
