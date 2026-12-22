@@ -146,7 +146,7 @@ def test_prepares_reproducible_splits_and_manifest(tmp_path):
 def test_rejects_non_jsonl_input(tmp_path):
     source = tmp_path / "conversations.txt"
     source.write_text("not jsonl", encoding="utf-8")
-    with pytest.raises(ValueError, match="\.jsonl"):
+    with pytest.raises(ValueError, match=r"\.jsonl"):
         read_conversations(source)
 
 
