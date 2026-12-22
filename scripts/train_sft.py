@@ -48,7 +48,9 @@ def _validate_config(config: dict[str, Any], *, require_revision: bool = True) -
     if not model.get("model_id"):
         raise ValueError("model.model_id is required")
     if require_revision and not model.get("revision"):
-        raise ValueError("model.revision must be pinned to an immutable model commit before training")
+        raise ValueError(
+            "model.revision must be pinned to an immutable model commit before training"
+        )
     for key in ("train_file", "validation_file"):
         if not data.get(key):
             raise ValueError(f"data.{key} is required")
@@ -73,7 +75,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=Path("configs/training/sft-lora.yaml"))
     parser.add_argument("--resume-from-checkpoint", type=str, default=None)
-    parser.add_argument("--dry-run", action="store_true", help="validate config and datasets without loading weights")
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="validate config and datasets without loading weights",
+    )
     args = parser.parse_args()
 
     config = _load_config(args.config)
@@ -85,10 +91,16 @@ def main() -> None:
     if train_path.resolve() == validation_path.resolve():
         raise ValueError("train_file and validation_file must be different files")
 
-    print(f"Validated {len(train_records)} training and {len(validation_records)} validation conversations.")
+    print(
+        f"Validated {len(train_records)} training and "
+        f"{len(validation_records)} validation conversations."
+    )
     if args.dry_run:
         if not config["model"].get("revision"):
-            print("WARNING: model.revision is not pinned; a real training run is blocked until it is set.")
+            print(
+                "WARNING: model.revision is not pinned; a real training run "
+                "is blocked until it is set."
+            )
         print("Dry run complete. No model weights were downloaded and no training was started.")
         return
 
