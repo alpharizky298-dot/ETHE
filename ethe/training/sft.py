@@ -13,12 +13,17 @@ from typing import Any, Protocol
 class ChatTokenizer(Protocol):
     """Minimal tokenizer interface used by the SFT formatter."""
 
+    chat_template: Any
+
     def apply_chat_template(
         self,
         conversation: list[dict[str, str]],
         *,
         tokenize: bool,
         add_generation_prompt: bool,
+        return_dict: bool,
+        return_assistant_tokens_mask: bool,
+        chat_template: str,
     ) -> Any: ...
 
 
@@ -60,19 +65,62 @@ def read_sft_jsonl(path: str | Path) -> list[dict[str, Any]]:
     return records
 
 
+def _get_training_chat_template(tokenizer: ChatTokenizer) -> str:
+    """Add Transformers generation markers around Qwen assistant message blocks."""
+    template = tokenizer.chat_template
+    if isinstance(template, dict):
+        template = template.get("default")
+    if not isinstance(template, str) or not template:
+        raise ValueError("tokenizer must provide a single default chat template")
+
+    assistant_marker = '{%- elif message.role == "assistant" %}'
+    tool_marker = '{%- elif message.role == "tool" %}'
+    if template.count(assistant_marker) != 1 or template.count(tool_marker) != 1:
+        raise ValueError(
+            "unsupported chat template: expected one Qwen assistant branch and one tool branch"
+        )
+    assistant_start = template.index(assistant_marker)
+    tool_start = template.index(tool_marker)
+    if assistant_start >= tool_start:
+        raise ValueError("unsupported chat template: assistant branch is out of order")
+
+    # Jinja generation blocks preserve the rendered text while exposing token spans
+    # to Transformers' return_assistant_tokens_mask implementation.
+    branch_start = assistant_start + len(assistant_marker)
+    return (
+        template[:branch_start]
+        + "{% generation %}"
+        + template[branch_start:tool_start]
+        + "{% endgeneration %}"
+        + template[tool_start:]
+    )
+
+
+def _to_flat_list(value: Any, *, field: str, record_index: int) -> list[int]:
+    if hasattr(value, "tolist"):
+        value = value.tolist()
+    if value and isinstance(value[0], list):
+        if len(value) != 1:
+            raise ValueError(f"record {record_index}: unexpected batch size for {field}")
+        value = value[0]
+    if not isinstance(value, list):
+        raise ValueError(f"record {record_index}: chat template returned invalid {field}")
+    try:
+        return [int(item) for item in value]
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"record {record_index}: chat template returned invalid {field}") from exc
+
+
 def encode_conversations(
     records: list[dict[str, Any]],
     tokenizer: ChatTokenizer,
     *,
     max_length: int,
 ) -> list[dict[str, list[int]]]:
-    """Render conversations with the base model's own chat template.
-
-    This initial SFT baseline supervises all rendered tokens. Assistant-only masking
-    is intentionally deferred until template-specific boundary tests exist.
-    """
+    """Render chats and mask system/user tokens from the SFT loss."""
     if max_length < 8:
         raise ValueError("max_length must be at least 8 tokens")
+    training_template = _get_training_chat_template(tokenizer)
     encoded: list[dict[str, list[int]]] = []
     for index, record in enumerate(records, start=1):
         messages = record.get("messages")
@@ -82,21 +130,42 @@ def encode_conversations(
             {"role": message["role"], "content": message["content"]}
             for message in messages
         ]
-        token_ids = tokenizer.apply_chat_template(
+        result = tokenizer.apply_chat_template(
             rendered_messages,
             tokenize=True,
             add_generation_prompt=False,
+            return_dict=True,
+            return_assistant_tokens_mask=True,
+            chat_template=training_template,
         )
-        if hasattr(token_ids, "tolist"):
-            token_ids = token_ids.tolist()
-        if token_ids and isinstance(token_ids[0], list):
-            token_ids = token_ids[0]
-        if not isinstance(token_ids, list) or not token_ids:
+        if not isinstance(result, dict):
+            raise ValueError(
+                f"record {index}: tokenizer did not return assistant token metadata"
+            )
+        token_ids = _to_flat_list(result.get("input_ids"), field="input_ids", record_index=index)
+        assistant_mask = _to_flat_list(
+            result.get("assistant_masks"),
+            field="assistant_masks",
+            record_index=index,
+        )
+        if not token_ids:
             raise ValueError(f"record {index}: chat template produced no tokens")
-        token_ids = [int(token) for token in token_ids[:max_length]]
+        if len(token_ids) != len(assistant_mask):
+            raise ValueError(f"record {index}: assistant mask length does not match input_ids")
+
+        token_ids = token_ids[:max_length]
+        assistant_mask = assistant_mask[:max_length]
         if len(token_ids) < 2:
             raise ValueError(f"record {index}: fewer than two tokens after truncation")
-        encoded.append({"input_ids": token_ids, "labels": token_ids.copy()})
+        if not any(assistant_mask):
+            raise ValueError(
+                f"record {index}: no assistant tokens found; check the chat template markers"
+            )
+        labels = [
+            token if is_assistant else -100
+            for token, is_assistant in zip(token_ids, assistant_mask, strict=True)
+        ]
+        encoded.append({"input_ids": token_ids, "labels": labels})
     return encoded
 
 
