@@ -1,0 +1,7 @@
+data:
+  train_path: data/processed/train.txt
+  validation_path: data/processed/validation.txt
+  test_path: data/processed/test.txt
+  train_ratio: 0.8
+  validation_ratio: 0.1
+  test_ratio: 0.1
