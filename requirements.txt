@@ -1,5 +1,4 @@
-# Core dependency. For GPU-specific PyTorch builds, follow https://pytorch.org/get-started/locally/
-torch>=2.2
+# Lightweight project and dataset-pipeline dependencies.
 PyYAML>=6.0
 
 # Development tools
