@@ -1,0 +1,10 @@
+# Install PyTorch using the build appropriate for your machine:
+# https://pytorch.org/get-started/locally/
+torch>=2.2
+
+# Qwen3.5 currently requires the latest Transformers implementation.
+transformers @ git+https://github.com/huggingface/transformers.git@main
+accelerate>=1.0
+peft>=0.14
+pillow>=10.0
+torchvision>=0.17
