@@ -45,6 +45,13 @@ def test_rejects_invalid_message_shape(tmp_path):
         read_sft_jsonl(source)
 
 
+def test_rejects_non_object_final_message(tmp_path):
+    source = tmp_path / "bad-final.jsonl"
+    source.write_text(json.dumps({"messages": [{"role": "user", "content": "Hi"}, None]}) + "\\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="final message"):
+        read_sft_jsonl(source)
+
+
 def test_encodes_using_chat_template():
     result = encode_conversations([_record()], FakeTokenizer(), max_length=32)
     assert result == [{"input_ids": list(range(1, 9)), "labels": list(range(1, 9))}]
