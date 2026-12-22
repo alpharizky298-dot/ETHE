@@ -1,0 +1,6 @@
+# Core dependency. For GPU-specific PyTorch builds, follow https://pytorch.org/get-started/locally/
+torch>=2.2
+
+# Development tools
+pytest>=8.0
+ruff>=0.6
