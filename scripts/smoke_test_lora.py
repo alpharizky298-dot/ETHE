@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -229,7 +228,7 @@ def main() -> None:
     print(f"Gradient norm: {grad_norm:.6f}")
     print(f"Trainable parameters: {trainable_count:,}")
     print(f"Gradient tensors: {len(gradients)}")
-    print(f"Optimizer steps: 1")
+    print("Optimizer steps: 1")
     print(f"Adapter checkpoint: {args.output_dir}")
     print(f"Report: {args.output_dir / 'smoke-test-report.json'}")
 
