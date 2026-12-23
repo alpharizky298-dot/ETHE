@@ -5,7 +5,6 @@ import json
 import pytest
 
 
-
 def _sft_helpers():
     from ethe.training.sft import encode_conversations, read_sft_jsonl
 
@@ -62,7 +61,7 @@ def test_reads_valid_jsonl(tmp_path):
     source = tmp_path / "train.jsonl"
     source.write_text(json.dumps(_record()) + "\n", encoding="utf-8")
     _, read_sft_jsonl = _sft_helpers()
-    assert len(read_sft_jsonl(source)) == 1
+    assert len(_sft_helpers()[1](source)) == 1
 
 
 def test_rejects_empty_dataset(tmp_path):
@@ -79,7 +78,7 @@ def test_rejects_invalid_message_shape(tmp_path):
         encoding="utf-8",
     )
     with pytest.raises(ValueError, match="invalid messages"):
-        read_sft_jsonl(source)
+        _sft_helpers()[1](source)
 
 
 def test_rejects_non_object_final_message(tmp_path):
@@ -90,7 +89,7 @@ def test_rejects_non_object_final_message(tmp_path):
         encoding="utf-8",
     )
     with pytest.raises(ValueError, match="final message"):
-        read_sft_jsonl(source)
+        _sft_helpers()[1](source)
 
 
 def test_masks_user_tokens_and_trains_assistant_tokens():
