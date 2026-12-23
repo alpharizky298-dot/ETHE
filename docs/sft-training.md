@@ -5,8 +5,8 @@ model's own chat template and keeps the base model frozen through PEFT adapters.
 
 ## Important gates
 
-- Pin `model.revision` to an immutable Hugging Face commit before training. The
-  checked-in example intentionally uses `null`, and the trainer refuses to start.
+- The checked-in model configuration pins the Qwen3.5 model to an immutable
+  Hugging Face commit. Keep this pin synchronized between model and training configs.
 - Verify the model card, license, tokenizer/chat template, Transformers version,
   architecture support, and available GPU memory before a real run.
 - Use only approved datasets with reviewed source terms and privacy checks.
@@ -71,3 +71,17 @@ loss; system/user tokens are masked with `-100`. This is a text-only path, not a
 multimodal training pipeline. Evaluation is validation-loss based only, not a
 quality benchmark. Review generation behavior against the untouched base model
 before describing the adapter as useful.
+
+## Verify the real model and LoRA path
+
+After installing the training dependencies, first run the Qwen generation
+smoke test and tokenizer SFT verification described in
+`docs/model-integration.md`. Then run the one-batch LoRA integration check:
+
+```bash
+python scripts/smoke_test_lora.py
+```
+
+This requires a CUDA GPU and performs exactly one optimizer update using a
+small synthetic conversation. It verifies the training path and adapter save;
+it is not a substitute for reviewing a real dataset or evaluating model quality.
