@@ -16,7 +16,7 @@ dependencies = ["PyYAML>=6.0"]
 dev = ["pytest>=8.0", "ruff>=0.6", "mypy>=1.10"]
 training = [
     "torch>=2.2",
-    "transformers @ git+https://github.com/huggingface/transformers.git@main",
+    "transformers==5.27.0",
     "accelerate>=1.0",
     "peft>=0.14",
     "pillow>=10.0",
