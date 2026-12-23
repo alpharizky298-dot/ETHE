@@ -96,9 +96,13 @@ def main() -> None:
                 continue
             canonical = json.dumps(messages, ensure_ascii=False, sort_keys=True)
             digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+            upstream_source = row.get("source")
+            provenance = source["dataset_id"]
+            if isinstance(upstream_source, str) and upstream_source.strip():
+                provenance = f"{provenance}:{upstream_source.strip()}"
             record = {
                 "id": f"{args.source}-{digest[:20]}",
-                "source": source["dataset_id"],
+                "source": provenance,
                 "license": f"REVIEW_REQUIRED:{source['license']}",
                 "messages": messages,
             }
