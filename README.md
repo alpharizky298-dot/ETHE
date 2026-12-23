@@ -71,7 +71,7 @@ python -m pip install -r requirements-training.txt
 python scripts/train_sft.py --config configs/training/sft-lora.yaml --dry-run
 ```
 
-The example model revision is intentionally unset. Dry-run validates configuration and local data without downloading weights; a real training run is blocked until an immutable model revision is pinned and verified. The SFT formatter masks system/user tokens and calculates loss on assistant-message tokens using the supported Qwen chat-template structure. Read [docs/sft-training.md](docs/sft-training.md) before training.
+The model ID and immutable revision are pinned in the checked-in SFT config. Dry-run validates configuration and local data without downloading weights. Before real training, verify the model card, license, tokenizer behavior, dataset provenance, and GPU memory. The SFT formatter masks system/user tokens and calculates loss on assistant-message tokens using the supported Qwen chat-template structure. Read [docs/sft-training.md](docs/sft-training.md) before training.
 
 ## Development principles
 
