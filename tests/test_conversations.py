@@ -114,6 +114,15 @@ def test_rejects_missing_license_by_default(tmp_path):
         prepare_conversation_dataset(source, tmp_path / "out")
 
 
+def test_rejects_unreviewed_license_even_when_missing_license_check_is_disabled(tmp_path):
+    source = tmp_path / "unreviewed-license.jsonl"
+    rows = [_sample(index) for index in range(3)]
+    rows[0]["license"] = "REVIEW_REQUIRED:MIT"
+    _write_jsonl(source, rows)
+    with pytest.raises(ValueError, match="unreviewed license metadata"):
+        prepare_conversation_dataset(source, tmp_path / "out", require_license=False)
+
+
 def test_prepares_reproducible_splits_and_manifest(tmp_path):
     source = tmp_path / "conversations.jsonl"
     rows = [_sample(index) for index in range(12)]
@@ -141,6 +150,7 @@ def test_prepares_reproducible_splits_and_manifest(tmp_path):
     manifest = json.loads((first_output / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["leakage_check"].startswith("exact conversation duplicates")
     assert manifest["license_counts"] == {"CC0-1.0": 12}
+    assert manifest["unreviewed_license_metadata"] == 0
 
 
 def test_rejects_non_jsonl_input(tmp_path):
