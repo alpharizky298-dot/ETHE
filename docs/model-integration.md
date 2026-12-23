@@ -97,3 +97,23 @@ model weights or require a GPU.
 - Keep base weights, ETHE adapters, and ETHE datasets clearly attributed and separate.
 - A successful unit-test run does not prove that the full model can be downloaded,
   loaded, or trained on a particular GPU runtime.
+
+## Verify the real SFT tokenizer
+
+Before starting LoRA training, verify that the pinned Qwen3.5 tokenizer applies
+assistant-only loss masking correctly. This downloads the processor/tokenizer,
+but does not download model weights or start training:
+
+```bash
+python scripts/verify_sft_tokenizer.py
+```
+
+To verify using only files already cached locally:
+
+```bash
+python scripts/verify_sft_tokenizer.py --local-files-only
+```
+
+The check must print `ETHE QWEN3.5 TOKENIZER SFT CHECK: PASS`. It also confirms
+that the supervised token sequence decodes to the exact synthetic assistant
+target. Do not start a real training run if this check fails.
