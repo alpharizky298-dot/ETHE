@@ -27,7 +27,7 @@ def load_foundation_model(
     device_map: str | None = "auto",
     local_files_only: bool = False,
 ):
-    """Load Qwen3.5 and its processor.
+    """Load Qwen3.5 and its processor using the model card's Auto class.
 
     Heavy dependencies are imported only when this function is called. The model
     files are downloaded by Hugging Face on first use unless cached locally.
@@ -36,7 +36,7 @@ def load_foundation_model(
     selected.validate()
 
     try:
-        from transformers import AutoModelForImageTextToText, AutoProcessor
+        from transformers import AutoModelForMultimodalLM, AutoProcessor
     except ImportError as exc:
         raise ImportError(
             "Model loading requires the optional training dependencies. "
@@ -51,7 +51,7 @@ def load_foundation_model(
         load_kwargs["revision"] = selected.revision
 
     processor = AutoProcessor.from_pretrained(selected.model_id, **load_kwargs)
-    model = AutoModelForImageTextToText.from_pretrained(
+    model = AutoModelForMultimodalLM.from_pretrained(
         selected.model_id,
         torch_dtype=torch_dtype,
         device_map=device_map,
