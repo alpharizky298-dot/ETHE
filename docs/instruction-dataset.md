@@ -88,5 +88,9 @@ Before any record enters a real training corpus:
 - avoid synthetic data loops where ETHE-generated answers are treated as ground truth;
 - keep source attribution and a review log.
 
-The included tests use tiny synthetic examples only. No external corpus is bundled
-or downloaded by this stage.
+The pipeline rejects license values prefixed with `REVIEW_REQUIRED:` or
+`UNREVIEWED:`, even when the missing-license check is disabled. This prevents a
+dataset-card license label from silently becoming training approval.
+
+See [the ETHE dataset source registry](data-source-registry.md) for public source
+candidates, import instructions, and the ETHE-original synthetic data workflow.
