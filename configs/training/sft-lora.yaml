@@ -1,7 +1,7 @@
-# Initial text-only LoRA SFT profile. Pin model.revision before training.
+# Initial text-only LoRA SFT profile. Model revision is immutable.
 model:
   model_id: Qwen/Qwen3.5-2B-Base
-  revision: null
+  revision: b1485b2fa6dfa1287294f269f5fb618e03d52d7c
   trust_remote_code: false
 
 data:
