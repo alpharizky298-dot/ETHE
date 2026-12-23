@@ -16,8 +16,12 @@ below is automatically approved for production training.
 
 - **MetaMathQA-40K:** the dataset card declares MIT and describes math examples
   derived from GSM8K and MATH training data. Review upstream terms and provenance too.
-- **Smol-SmolTalk:** the dataset card declares Apache-2.0 and identifies the corpus as
-  synthetic. It is English-focused, not a source of Indonesian coverage.
+- **Smol-SmolTalk:** the dataset card declares Apache-2.0 and tags the corpus as
+  synthetic, but each row also has a `source` field and the preview includes several
+  source families (including OpenHermes-derived rows). Preserve that row-level source
+  field and review the underlying source terms separately; do not assume the card's
+  blanket label resolves every upstream license. It is English-focused, not a source
+  of Indonesian coverage.
 - **OpenHermes-2.5 is excluded:** its owner says the compilation contains subsets
   with different licenses, so a blanket license is not appropriate.
 - **Kai_V2 is deferred:** its card declares Apache-2.0 and Indonesian/English/Japanese
@@ -37,17 +41,19 @@ history, then import a small sample:
 
 ```bash
 python scripts/download_public_datasets.py \
-  --source metamath40k --revision <40-character-commit-sha> \
+  --source metamath40k --revision 87ca97443e45b7487708b3aeb77402efad023f86 \
   --max-samples 1000 --seed 42 \
   --output data/interim/metamath40k-review.jsonl
 
 python scripts/download_public_datasets.py \
-  --source smol-smoltalk --revision <40-character-commit-sha> \
+  --source smol-smoltalk --revision f73fe857d519ff6ac5af2ea67c4d3834da7b8bcc \
   --max-samples 1000 --seed 42 \
   --output data/interim/smol-smoltalk-review.jsonl
 ```
 
-The importer streams data, pins an immutable revision, and writes a sidecar manifest.
+The importer streams data, pins an immutable revision, preserves the upstream
+`source` field as part of each record's provenance where present, and writes a
+sidecar manifest.
 Each row is marked `REVIEW_REQUIRED:<dataset-card-license>`. The ETHE preparation
 pipeline rejects these markers. A human reviewer must inspect source and upstream
 terms, privacy, factual quality, and intended use before changing the marker to an
