@@ -1,18 +1,27 @@
 # Qwen3.5 foundation-model integration
 
-ETHE's current foundation-model candidate is `Qwen/Qwen3.5-2B-Base`.
+ETHE's foundation model is `Qwen/Qwen3.5-2B-Base`, pinned for reproducible
+loads and training to Hugging Face commit
+`b1485b2fa6dfa1287294f269f5fb618e03d52d7c`.
 
-The Base checkpoint is a pretrained foundation model intended for fine-tuning and
-research. ETHE does not claim ownership of Qwen's pretrained weights or architecture.
-ETHE's contributions are its data curation, fine-tuning configuration and adapters,
-evaluation, inference integration, and release process.
+The Base checkpoint is a pretrained-only foundation model intended for
+fine-tuning and research. ETHE does not claim ownership of Qwen's pretrained
+weights or architecture. ETHE's contributions are its data curation,
+fine-tuning configuration and adapters, evaluation, inference integration,
+and release process.
 
-## Why the Base checkpoint?
+## Architecture and loader contract
 
-The Base checkpoint is the pretrained-only variant and is intended for downstream
-fine-tuning. The Qwen3.5 model card describes it as an image-text-to-text model with
-a vision encoder. The loader therefore uses `AutoProcessor` and
-`AutoModelForImageTextToText`, rather than assuming a text-only tokenizer/model pair.
+The upstream model configuration declares architecture
+`Qwen3_5ForConditionalGeneration`, and the model card exposes
+`AutoModelForMultimodalLM` plus `AutoProcessor`. Both ETHE's shared loader
+and SFT training entry point use that same Auto class. This avoids the previous
+split where inference/loading used `AutoModelForImageTextToText` while
+training used `AutoModelForMultimodalLM`.
+
+ETHE currently trains text-only conversations. The checkpoint itself has a
+vision encoder and is multimodal, but the current SFT data path accepts text
+message content only. Image/video SFT is not implemented.
 
 ## Install
 
@@ -22,44 +31,47 @@ Install the lightweight project dependencies first:
 pip install -e ".[dev]"
 ```
 
-For model loading and training, install the optional dependencies. On GPU systems,
-select the appropriate PyTorch build first using the official PyTorch installation
-selector, then install the remaining packages:
+For model loading and training, install the optional dependencies. On GPU
+systems, select the appropriate PyTorch build first using the official PyTorch
+installation selector, then install the remaining packages:
 
 ```bash
 pip install -e ".[training]"
 ```
 
-Alternatively, review `requirements-training.txt` and install its packages after
-choosing the correct PyTorch build. The latest Transformers implementation is
-currently required by the Qwen3.5 model card. Since the upstream `main` branch moves,
-a specific Transformers commit must be pinned and tested before a reproducible ETHE
-training release.
+The ETHE training extra pins Transformers to `5.27.0` rather than following
+the moving upstream `main` branch. PyTorch should be installed using the
+build appropriate for the runtime before installing the optional extra.
 
 ## Load the foundation model
 
 ```python
-from ethe.models import load_foundation_model
+from ethe.models import FoundationModelSpec, load_foundation_model
 
-model, processor = load_foundation_model()
+spec = FoundationModelSpec(
+    model_id="Qwen/Qwen3.5-2B-Base",
+    revision="b1485b2fa6dfa1287294f269f5fb618e03d52d7c",
+)
+model, processor = load_foundation_model(spec)
 ```
 
-The first load downloads model files and can require several gigabytes of storage
-and accelerator memory. Use a Colab GPU runtime for initial experiments. Do not
-attempt full model training on a phone.
+The first load downloads several gigabytes of model files and requires
+substantial memory. Use a suitable Colab GPU runtime for initial experiments.
+Do not attempt full model training on a phone.
 
 To use a local cache without network access:
 
 ```python
-model, processor = load_foundation_model(local_files_only=True)
+model, processor = load_foundation_model(spec, local_files_only=True)
 ```
 
 ## Reproducibility and safety gates
 
-- The default model ID is a candidate; pin a reviewed immutable model revision
-  before training or publishing an artifact.
+- The model ID and immutable revision are pinned in both model and SFT configs.
 - `trust_remote_code` is disabled by default.
-- Model loading is lazy; CI tests do not download model weights.
-- Verify the upstream model license and its terms again before each release.
+- Model loading remains lazy; ordinary CI tests do not download model weights.
+- The current SFT pipeline is text-only and must not be described as multimodal training.
+- Verify the upstream Apache-2.0 license and its terms again before each release.
 - Keep base weights, ETHE adapters, and ETHE datasets clearly attributed and separate.
-- The current integration is a loading foundation, not a completed fine-tuning pipeline.
+- A successful unit-test run does not prove that the full model can be downloaded,
+  loaded, or trained on a particular GPU runtime.
