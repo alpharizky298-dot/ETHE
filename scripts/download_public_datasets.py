@@ -28,7 +28,12 @@ SOURCES = {
 def normalise_row(source: str, row: dict[str, Any]) -> list[dict[str, str]] | None:
     if source == "metamath40k":
         question, answer = row.get("query"), row.get("response")
-        if isinstance(question, str) and question.strip() and isinstance(answer, str) and answer.strip():
+        if (
+            isinstance(question, str)
+            and question.strip()
+            and isinstance(answer, str)
+            and answer.strip()
+        ):
             return [
                 {"role": "user", "content": question.strip()},
                 {"role": "assistant", "content": answer.strip()},
@@ -56,7 +61,11 @@ def normalise_row(source: str, row: dict[str, Any]) -> list[dict[str, str]] | No
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", choices=sorted(SOURCES), required=True)
-    parser.add_argument("--revision", required=True, help="Immutable 40-character dataset commit SHA")
+    parser.add_argument(
+        "--revision",
+        required=True,
+        help="Immutable 40-character dataset commit SHA",
+    )
     parser.add_argument("--max-samples", type=int, default=1000)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output", required=True, help="Output interim JSONL path")
@@ -111,7 +120,10 @@ def main() -> None:
         "skipped_invalid_rows": skipped,
         "output": output.name,
         "description": source["description"],
-        "warning": "Interim import only. Review original and upstream terms, privacy, quality, and intended use before training.",
+        "warning": (
+            "Interim import only. Review original and upstream terms, privacy, "
+            "quality, and intended use before training."
+        ),
     }
     output.with_suffix(output.suffix + ".manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
