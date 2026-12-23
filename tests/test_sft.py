@@ -1,6 +1,7 @@
 """Tests for the lightweight SFT data preparation helpers."""
 
 import json
+from collections import UserDict
 
 
 def _sft_helpers():
@@ -133,3 +134,12 @@ def test_rejects_template_without_expected_qwen_branches():
 def test_requires_reasonable_max_length():
     with _pytest().raises(ValueError, match="at least 8"):
         _sft_helpers()[0]([_record()], FakeTokenizer(), max_length=4)
+
+
+def test_accepts_mapping_result_from_transformers_batch_feature():
+    class MappingTokenizer(FakeTokenizer):
+        def apply_chat_template(self, *args, **kwargs):
+            return UserDict(super().apply_chat_template(*args, **kwargs))
+
+    result = _sft_helpers()[0]([_record()], MappingTokenizer(), max_length=32)
+    assert result[0]["labels"][4:] == list(range(5, 13))
