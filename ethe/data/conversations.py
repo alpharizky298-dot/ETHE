@@ -182,10 +182,19 @@ def prepare_conversation_dataset(
         record.license.strip().lower() in {"", "unspecified", "unknown", "none"}
         for record in unique
     )
+    unreviewed_license = sum(
+        record.license.strip().upper().startswith(("REVIEW_REQUIRED:", "UNREVIEWED:"))
+        for record in unique
+    )
     if require_license and missing_license:
         raise ValueError(
             f"{missing_license} conversations have no explicit license metadata; "
             "review source terms before preparing training data"
+        )
+    if unreviewed_license:
+        raise ValueError(
+            f"{unreviewed_license} conversations have unreviewed license metadata; "
+            "complete and document source review before preparing training data"
         )
 
     train, validation, test = split_records(
@@ -238,6 +247,7 @@ def prepare_conversation_dataset(
             "test": len(test),
         },
         "missing_license_metadata": missing_license,
+        "unreviewed_license_metadata": unreviewed_license,
         "license_counts": license_counts,
         "source_counts": source_counts,
         "fingerprint_algorithm": "sha256(canonical role/content messages)",
