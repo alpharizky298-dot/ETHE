@@ -74,13 +74,28 @@ def main() -> None:
     )
     model.eval()
 
+    # Qwen3.5 stores its chat template on the tokenizer, not the
+    # Qwen3VLProcessor wrapper. Use the tokenizer explicitly for text-only
+    # smoke tests; the processor remains responsible for multimodal inputs.
+    tokenizer = getattr(processor, "tokenizer", None)
+    if tokenizer is None:
+        raise RuntimeError(
+            "Loaded processor does not expose a tokenizer; "
+            "cannot run the text-only chat-template smoke test."
+        )
+    if not getattr(tokenizer, "chat_template", None):
+        raise RuntimeError(
+            "The loaded tokenizer has no chat_template. "
+            "Check the model revision and Transformers version."
+        )
+
     messages = [
         {
             "role": "user",
             "content": [{"type": "text", "text": args.prompt}],
         }
     ]
-    inputs = processor.apply_chat_template(
+    inputs = tokenizer.apply_chat_template(
         messages,
         add_generation_prompt=True,
         tokenize=True,
@@ -98,7 +113,7 @@ def main() -> None:
 
     prompt_length = inputs["input_ids"].shape[-1]
     generated_ids = output_ids[0, prompt_length:]
-    response = processor.decode(generated_ids, skip_special_tokens=True).strip()
+    response = tokenizer.decode(generated_ids, skip_special_tokens=True).strip()
     if not response:
         raise RuntimeError("Model loaded, but generation returned empty text.")
 
