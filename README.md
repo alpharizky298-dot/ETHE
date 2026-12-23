@@ -51,6 +51,17 @@ ruff check .
 pytest
 ```
 
+## Dataset sources and preparation
+
+ETHE uses a mixed strategy: reviewed public dataset samples plus original,
+human-reviewed ETHE examples. Public imports are bounded, revision-pinned, and
+initially marked `REVIEW_REQUIRED`; the preparation pipeline refuses to create
+training splits until source review is complete.
+
+See [dataset source registry](docs/data-source-registry.md) and
+[instruction dataset policy](docs/instruction-dataset.md). Do not commit downloaded
+corpora, private data, checkpoints, adapters, or large model artifacts.
+
 ## Prepare instruction data
 
 ```bash
