@@ -6,6 +6,7 @@ The training backend is imported lazily so ETHE's core package remains lightweig
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -138,7 +139,8 @@ def encode_conversations(
             return_assistant_tokens_mask=True,
             chat_template=training_template,
         )
-        if not isinstance(result, dict):
+        # Transformers may return BatchFeature/UserDict-like mappings, not dict.
+        if not isinstance(result, Mapping):
             raise ValueError(
                 f"record {index}: tokenizer did not return assistant token metadata"
             )
