@@ -117,3 +117,27 @@ python scripts/verify_sft_tokenizer.py --local-files-only
 The check must print `ETHE QWEN3.5 TOKENIZER SFT CHECK: PASS`. It also confirms
 that the supervised token sequence decodes to the exact synthetic assistant
 target. Do not start a real training run if this check fails.
+
+## One-batch LoRA integration test
+
+After the tokenizer check and model smoke test pass, run one real optimizer
+step on a Colab GPU. By default this uses one small synthetic conversation,
+so it validates JSONL-independent model/LoRA/forward/backward/checkpoint
+plumbing without pretending that a production dataset has been trained:
+
+```bash
+python scripts/smoke_test_lora.py
+```
+
+To test a prepared JSONL dataset instead:
+
+```bash
+python scripts/smoke_test_lora.py --dataset data/processed/instructions/train.jsonl
+```
+
+The script requires CUDA, checks that loss and LoRA gradients are finite and
+non-zero, performs exactly one optimizer step, saves an adapter checkpoint
+and a JSON report under `runs/ethe-lora-smoke-test/`. It does not run the
+200-step training profile. Keep datasets, adapter weights, and run outputs
+out of Git. A successful synthetic test validates the training path, not
+dataset quality or model capability.
