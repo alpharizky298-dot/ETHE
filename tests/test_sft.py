@@ -2,13 +2,17 @@
 
 import json
 
-import pytest
-
 
 def _sft_helpers():
     from ethe.training.sft import encode_conversations, read_sft_jsonl
 
     return encode_conversations, read_sft_jsonl
+
+
+def _pytest():
+    import pytest
+
+    return pytest
 
 
 TRAINING_TEMPLATE = (
@@ -23,6 +27,9 @@ TRAINING_TEMPLATE = (
 
 class FakeTokenizer:
     chat_template = TRAINING_TEMPLATE
+
+    def __init__(self, assistant_start=4):
+        self.assistant_start = assistant_start
 
     def apply_chat_template(
         self,
@@ -42,7 +49,9 @@ class FakeTokenizer:
         assert "{% endgeneration %}" in chat_template
         return {
             "input_ids": list(range(1, 13)),
-            "assistant_masks": [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1],
+            "assistant_masks": [
+                1 if index >= self.assistant_start else 0 for index in range(12)
+            ],
         }
 
 
@@ -66,7 +75,7 @@ def test_reads_valid_jsonl(tmp_path):
 def test_rejects_empty_dataset(tmp_path):
     source = tmp_path / "empty.jsonl"
     source.write_text("", encoding="utf-8")
-    with pytest.raises(ValueError, match="empty"):
+    with _pytest().raises(ValueError, match="empty"):
         _sft_helpers()[1](source)
 
 
@@ -76,7 +85,7 @@ def test_rejects_invalid_message_shape(tmp_path):
         json.dumps({"messages": [{"role": "user"}]}) + "\n",
         encoding="utf-8",
     )
-    with pytest.raises(ValueError, match="invalid messages"):
+    with _pytest().raises(ValueError, match="invalid messages"):
         _sft_helpers()[1](source)
 
 
@@ -87,7 +96,7 @@ def test_rejects_non_object_final_message(tmp_path):
         json.dumps(row) + "\n",
         encoding="utf-8",
     )
-    with pytest.raises(ValueError, match="final message"):
+    with _pytest().raises(ValueError, match="final message"):
         _sft_helpers()[1](source)
 
 
@@ -110,17 +119,17 @@ def test_truncates_inputs_and_assistant_mask_together():
 
 
 def test_rejects_when_truncation_removes_all_assistant_tokens():
-    with pytest.raises(ValueError, match="no assistant tokens"):
-        _sft_helpers()[0]([_record()], FakeTokenizer(), max_length=4)
+    with _pytest().raises(ValueError, match="no assistant tokens"):
+        _sft_helpers()[0]([_record()], FakeTokenizer(assistant_start=8), max_length=8)
 
 
 def test_rejects_template_without_expected_qwen_branches():
     tokenizer = FakeTokenizer()
     tokenizer.chat_template = "not a supported template"
-    with pytest.raises(ValueError, match="unsupported chat template"):
+    with _pytest().raises(ValueError, match="unsupported chat template"):
         _sft_helpers()[0]([_record()], tokenizer, max_length=32)
 
 
 def test_requires_reasonable_max_length():
-    with pytest.raises(ValueError, match="at least 8"):
+    with _pytest().raises(ValueError, match="at least 8"):
         _sft_helpers()[0]([_record()], FakeTokenizer(), max_length=4)
