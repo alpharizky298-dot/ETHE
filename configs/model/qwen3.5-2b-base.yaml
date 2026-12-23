@@ -1,7 +1,6 @@
-# ETHE foundation model candidate.
-# Pin a reviewed model revision before any reproducible training run.
+# ETHE foundation model candidate. Immutable Hugging Face commit.
 model_id: Qwen/Qwen3.5-2B-Base
-revision: null
+revision: b1485b2fa6dfa1287294f269f5fb618e03d52d7c
 model_type: image_text_to_text
 trust_remote_code: false
 load_dtype: auto
