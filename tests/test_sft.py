@@ -60,7 +60,6 @@ def _record():
 def test_reads_valid_jsonl(tmp_path):
     source = tmp_path / "train.jsonl"
     source.write_text(json.dumps(_record()) + "\n", encoding="utf-8")
-    _, read_sft_jsonl = _sft_helpers()
     assert len(_sft_helpers()[1](source)) == 1
 
 
