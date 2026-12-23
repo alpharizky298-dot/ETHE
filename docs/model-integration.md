@@ -65,6 +65,28 @@ To use a local cache without network access:
 model, processor = load_foundation_model(spec, local_files_only=True)
 ```
 
+## Real model smoke test
+
+Run this after installing the training dependencies in a Colab GPU runtime or
+another machine with enough memory. It downloads the pinned model snapshot on
+the first run and performs a short deterministic text-generation pass:
+
+```bash
+python scripts/smoke_test_qwen.py
+```
+
+Useful options:
+
+```bash
+python scripts/smoke_test_qwen.py --max-new-tokens 64
+python scripts/smoke_test_qwen.py --local-files-only
+```
+
+A successful run prints `QWEN3.5 SMOKE TEST: PASS`, the loaded model class,
+device, and generated response. This is a real weight-loading and inference
+check; the regular GitHub CI intentionally does not download multi-gigabyte
+model weights or require a GPU.
+
 ## Reproducibility and safety gates
 
 - The model ID and immutable revision are pinned in both model and SFT configs.
