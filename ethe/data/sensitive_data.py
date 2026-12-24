@@ -4,8 +4,6 @@ Findings contain category names and record locations only. Matched values are
 never returned, logged, or written to manifests.
 """
 
-from __future__ import annotations
-
 import re
 from collections import Counter
 from collections.abc import Iterable
