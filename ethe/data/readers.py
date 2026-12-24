@@ -115,6 +115,7 @@ def read_records(path: str | Path, text_column: str = "text") -> Iterator[TextRe
         return
 
     if suffix == ".csv":
+        csv.field_size_limit(MAX_RECORD_BYTES)
         with input_path.open("r", encoding="utf-8-sig", newline="") as handle:
             reader = csv.DictReader(handle)
             if reader.fieldnames is None or text_column not in reader.fieldnames:
