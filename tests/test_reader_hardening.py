@@ -80,6 +80,8 @@ def test_generic_pipeline_counts_license_placeholders(tmp_path, license_value):
     [
         "REVIEW_REQUIRED:MIT", "UNREVIEWED:CC-BY-4.0",
         "pending-review: Apache-2.0", "license_review_pending",
+        "MIT - REVIEW_REQUIRED", "Apache-2.0 (needs review)",
+        "CC-BY-4.0 / pending review",
     ],
 )
 def test_generic_pipeline_rejects_unreviewed_licenses_even_without_required_flag(
