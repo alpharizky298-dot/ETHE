@@ -82,3 +82,26 @@ def test_pipeline_rejects_malformed_jsonl(tmp_path):
     source.write_text('{"text": "valid"}\nnot-json\n', encoding="utf-8")
     with pytest.raises(ValueError, match="invalid JSON"):
         list(read_records(source))
+
+@pytest.mark.parametrize(
+    "ratios",
+    [
+        (float("nan"), 0.1, 0.1),
+        (float("inf"), 0.1, 0.1),
+        (0.8, float("-inf"), 0.1),
+        (True, 0.1, 0.1),
+    ],
+)
+def test_split_rejects_non_finite_or_non_numeric_ratios(ratios):
+    with pytest.raises(ValueError, match="finite numbers"):
+        split_records(
+            list(range(12)),
+            train_ratio=ratios[0],
+            validation_ratio=ratios[1],
+            test_ratio=ratios[2],
+        )
+
+
+def test_split_rejects_non_integer_seed():
+    with pytest.raises(ValueError, match="seed must be an integer"):
+        split_records(list(range(12)), seed=1.5)
