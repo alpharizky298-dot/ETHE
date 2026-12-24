@@ -23,7 +23,7 @@ def atomic_write(path: str | Path, writer: Callable[[TextIO], None]) -> None:
         with tempfile.NamedTemporaryFile(
             mode="w",
             encoding="utf-8",
-            newline="\\n",
+            newline="\n",
             dir=destination.parent,
             prefix=f".{destination.name}.",
             suffix=".tmp",
