@@ -384,7 +384,7 @@ def test_conversation_reader_rejects_oversized_record(tmp_path):
     from ethe.data.conversations import MAX_RECORD_BYTES
 
     source = tmp_path / "oversized-line.jsonl"
-    source.write_text(" " * (MAX_RECORD_BYTES + 1) + "\\n", encoding="utf-8")
+    source.write_text(" " * (MAX_RECORD_BYTES + 1) + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="record exceeds"):
         read_conversations(source)
 
