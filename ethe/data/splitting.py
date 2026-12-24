@@ -16,9 +16,9 @@ def _split_counts(
     if any(
         isinstance(ratio, bool)
         or not isinstance(ratio, (int, float))
-        or not math.isfinite(ratio)
         or ratio <= 0.0
         or ratio >= 1.0
+        or not math.isfinite(ratio)
         for ratio in ratios
     ):
         raise ValueError("split ratios must be finite numbers between 0 and 1")
