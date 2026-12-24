@@ -32,10 +32,11 @@ def prepare_dataset(
     """Read, clean, deduplicate, split, and write a dataset plus manifest."""
     input_file = Path(input_path)
     output_path = Path(output_dir)
-    if not input_file.is_file():
-        raise FileNotFoundError(f"dataset file not found: {input_file}")
     if input_file.resolve() == output_path.resolve():
         raise ValueError("output directory must not be the input file")
+
+    if not input_file.is_file():
+        raise FileNotFoundError(f"dataset file not found: {input_file}")
 
     raw_records = list(read_records(input_file, text_column=text_column))
     cleaned: list[TextRecord] = []
