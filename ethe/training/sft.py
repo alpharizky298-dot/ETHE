@@ -164,12 +164,12 @@ def _get_training_chat_template(tokenizer: ChatTokenizer) -> str:
 def _to_flat_list(value: Any, *, field: str, record_index: int) -> list[int]:
     if hasattr(value, "tolist"):
         value = value.tolist()
+    if not isinstance(value, list):
+        raise ValueError(f"record {record_index}: chat template returned invalid {field}")
     if value and isinstance(value[0], list):
         if len(value) != 1:
             raise ValueError(f"record {record_index}: unexpected batch size for {field}")
         value = value[0]
-    if not isinstance(value, list):
-        raise ValueError(f"record {record_index}: chat template returned invalid {field}")
     if any(type(item) is not int for item in value):
         raise ValueError(f"record {record_index}: chat template returned invalid {field}")
     return value
