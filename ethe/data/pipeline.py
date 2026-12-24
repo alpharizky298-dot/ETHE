@@ -6,6 +6,7 @@ from typing import Any
 
 from ethe.data.cleaning import clean_record
 from ethe.data.deduplication import deduplicate_records
+from ethe.data.provenance import is_placeholder_metadata, license_requires_review
 from ethe.data.readers import read_records
 from ethe.data.records import TextRecord
 from ethe.data.splitting import split_records
@@ -31,6 +32,8 @@ def prepare_dataset(
     """Read, clean, deduplicate, split, and write a dataset plus manifest."""
     input_file = Path(input_path)
     output_path = Path(output_dir)
+    if not input_file.is_file():
+        raise FileNotFoundError(f"dataset file not found: {input_file}")
     if input_file.resolve() == output_path.resolve():
         raise ValueError("output directory must not be the input file")
 
@@ -45,14 +48,19 @@ def prepare_dataset(
             cleaned.append(normalized)
 
     unique, duplicate_count = deduplicate_records(cleaned)
-    missing_license = sum(
-        record.license.strip().lower() in {"", "unspecified", "unknown", "none"}
-        for record in unique
+    missing_license = sum(is_placeholder_metadata(record.license) for record in unique)
+    unreviewed_license = sum(
+        license_requires_review(record.license) for record in unique
     )
     if require_license and missing_license:
         raise ValueError(
             f"{missing_license} records have no explicit license; "
             "provide license metadata or disable --require-license"
+        )
+    if unreviewed_license:
+        raise ValueError(
+            f"{unreviewed_license} records have unreviewed license metadata; "
+            "complete and document source review before preparing training data"
         )
 
     train, validation, test = split_records(
@@ -62,12 +70,32 @@ def prepare_dataset(
         test_ratio=test_ratio,
         seed=seed,
     )
+    output_files = [
+        output_path / "train.jsonl",
+        output_path / "validation.jsonl",
+        output_path / "test.jsonl",
+        output_path / "manifest.json",
+    ]
+    resolved_input = input_file.resolve()
+    if resolved_input in {target.resolve() for target in output_files}:
+        raise ValueError("output files must not overwrite the input dataset")
+    existing_outputs = [
+        target for target in output_files if target.exists() or target.is_symlink()
+    ]
+    if existing_outputs:
+        names = ", ".join(str(target) for target in existing_outputs)
+        raise FileExistsError(
+            f"refusing to overwrite existing dataset outputs: {names}; "
+            "choose a new output directory"
+        )
+
     output_path.mkdir(parents=True, exist_ok=True)
     _write_jsonl(output_path / "train.jsonl", train)
     _write_jsonl(output_path / "validation.jsonl", validation)
     _write_jsonl(output_path / "test.jsonl", test)
 
     manifest: dict[str, Any] = {
+        "schema_version": 1,
         "input_file": input_file.name,
         "input_format": input_file.suffix.lower().lstrip("."),
         "seed": seed,
@@ -86,6 +114,7 @@ def prepare_dataset(
             "test": len(test),
         },
         "records_missing_license": missing_license,
+        "records_with_unreviewed_license": unreviewed_license,
         "license_note": (
             "Metadata is user-supplied and does not establish legal permission "
             "to use the source for model training."
