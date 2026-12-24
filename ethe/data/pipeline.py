@@ -35,6 +35,25 @@ def prepare_dataset(
     if input_file.resolve() == output_path.resolve():
         raise ValueError("output directory must not be the input file")
 
+    output_files = [
+        output_path / "train.jsonl",
+        output_path / "validation.jsonl",
+        output_path / "test.jsonl",
+        output_path / "manifest.json",
+    ]
+    resolved_input = input_file.resolve()
+    if resolved_input in {target.resolve() for target in output_files}:
+        raise ValueError("output files must not overwrite the input dataset")
+    existing_outputs = [
+        target for target in output_files if target.exists() or target.is_symlink()
+    ]
+    if existing_outputs:
+        names = ", ".join(str(target) for target in existing_outputs)
+        raise FileExistsError(
+            f"refusing to overwrite existing dataset outputs: {names}; "
+            "choose a new output directory"
+        )
+
     if not input_file.is_file():
         raise FileNotFoundError(f"dataset file not found: {input_file}")
 
