@@ -10,6 +10,11 @@ model's own chat template and keeps the base model frozen through PEFT adapters.
 - Verify the model card, license, tokenizer/chat template, Transformers version,
   architecture support, and available GPU memory before a real run.
 - Use only approved datasets with reviewed source terms and privacy checks. The SFT reader independently rejects missing source/license metadata and explicit `REVIEW_REQUIRED:` or `UNREVIEWED:` license markers, even when a dataset bypasses the preparation command. Metadata labels are not legal verification; human source-term review is still required.
+- Source provenance must be supplied explicitly; the preparation pipeline never substitutes the input filename for a missing source.
+- JSONL readers reject duplicate object keys to avoid ambiguous provenance or message fields.
+- Exact duplicate conversations are removed only when source and license metadata match. Conflicting provenance stops preparation for manual review.
+- Dataset preparation refuses to overwrite existing split or manifest files. Use a new output directory for each preparation run.
+- Split ratios must be finite values strictly between zero and one, sum to one, and produce non-empty train, validation, and test splits.
 - Assistant-only loss masking is implemented for the supported Qwen chat-template
   structure. The trainer wraps the assistant branch in Jinja generation markers,
   then uses Transformers' `assistant_masks` to set user/system labels to `-100`.
