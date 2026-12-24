@@ -88,13 +88,15 @@ def _parse_conversation(
             )
         expected = "assistant" if expected == "user" else "user"
 
-    source = item.get("source", source_name)
+    source = item.get("source")
     license_name = item.get("license", "unspecified")
     conversation_id = item.get("id")
     if not isinstance(source, str) or not source.strip():
-        raise ValueError(f"{prefix}: source must be a non-empty string")
+        raise ValueError(f"{prefix}: explicit source provenance is required")
+    if source.strip().casefold() in {"unspecified", "unknown", "none"}:
+        raise ValueError(f"{prefix}: source provenance is not explicit")
     if not isinstance(license_name, str) or not license_name.strip():
-        raise ValueError(f"{prefix}: license must be a non-empty string")
+        raise ValueError(f"{prefix}: explicit license metadata is required")
     if conversation_id is not None and (
         not isinstance(conversation_id, str) or not conversation_id.strip()
     ):
