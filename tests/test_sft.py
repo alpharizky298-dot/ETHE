@@ -206,7 +206,7 @@ def test_sft_reader_rejects_unusable_license_labels(tmp_path):
         row = _record()
         row["license"] = license_name
         source.write_text(json.dumps(row) + "\n", encoding="utf-8")
-        with _pytest().raises(ValueError, match="license metadata is not explicit"):
+        with _pytest().raises(ValueError, match="explicit license metadata"):
             _sft_helpers()[1](source)
 
 
