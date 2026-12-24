@@ -230,7 +230,7 @@ def test_sft_reader_rejects_common_source_placeholders(tmp_path):
         source = tmp_path / "placeholder-source.jsonl"
         row = _record()
         row["source"] = source_value
-        source.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+        source.write_text(json.dumps(row) + "\n", encoding="utf-8")
         with _pytest().raises(ValueError, match="source provenance"):
             _sft_helpers()[1](source)
 
@@ -246,7 +246,7 @@ def test_sft_reader_rejects_common_license_placeholders(tmp_path):
         source = tmp_path / "placeholder-license.jsonl"
         row = _record()
         row["license"] = license_value
-        source.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+        source.write_text(json.dumps(row) + "\n", encoding="utf-8")
         with _pytest().raises(ValueError, match="explicit license metadata"):
             _sft_helpers()[1](source)
 
@@ -263,7 +263,7 @@ def test_sft_reader_rejects_all_incomplete_license_review_markers(tmp_path):
         source = tmp_path / "review-license.jsonl"
         row = _record()
         row["license"] = license_value
-        source.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+        source.write_text(json.dumps(row) + "\n", encoding="utf-8")
         with _pytest().raises(ValueError, match="license review is required"):
             _sft_helpers()[1](source)
 
@@ -274,7 +274,7 @@ def test_sft_reader_rejects_non_string_source_and_license(tmp_path):
             source = tmp_path / "invalid-metadata-type.jsonl"
             row = _record()
             row[field] = invalid_value
-            source.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+            source.write_text(json.dumps(row) + "\n", encoding="utf-8")
             message = "source provenance" if field == "source" else "explicit license metadata"
             with _pytest().raises(ValueError, match=message):
                 _sft_helpers()[1](source)
