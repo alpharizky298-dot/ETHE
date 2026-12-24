@@ -9,7 +9,7 @@ model's own chat template and keeps the base model frozen through PEFT adapters.
   Hugging Face commit. Keep this pin synchronized between model and training configs.
 - Verify the model card, license, tokenizer/chat template, Transformers version,
   architecture support, and available GPU memory before a real run.
-- Use only approved datasets with reviewed source terms and privacy checks. The SFT reader independently rejects missing source/license metadata and explicit `REVIEW_REQUIRED:` or `UNREVIEWED:` license markers, even when a dataset bypasses the preparation command. Metadata labels are not legal verification; human source-term review is still required.
+- Use only approved datasets with reviewed source terms and privacy checks. A shared fail-closed provenance validator is used by both preparation and SFT ingestion. It rejects absent, non-string, blank, and common placeholder source/license values (including `N/A`, `TBD`, `not provided`, and `unknown`), plus incomplete review markers such as `REVIEW_REQUIRED`, `UNREVIEWED`, `PENDING_REVIEW`, and `NEEDS_REVIEW`. The SFT reader independently enforces these checks even when a dataset bypasses the preparation command. Metadata labels are not legal verification; human source-term review is still required.
 - Source provenance must be supplied explicitly; the preparation pipeline never substitutes the input filename for a missing source.
 - JSONL readers reject duplicate object keys to avoid ambiguous provenance or message fields.
 - Exact duplicate conversations are removed only when source and license metadata match. Conflicting provenance stops preparation for manual review.
