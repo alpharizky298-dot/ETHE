@@ -14,6 +14,16 @@ from ethe.data.splitting import split_records
 _ALLOWED_ROLES = {"system", "user", "assistant"}
 
 
+def _reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Reject ambiguous JSON objects instead of silently accepting the last key."""
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key: {key!r}")
+        result[key] = value
+    return result
+
+
 @dataclass(frozen=True)
 class Message:
     """One message in a supervised conversation."""
@@ -124,11 +134,13 @@ def read_conversations(path: str | Path) -> list[Conversation]:
             if not line.strip():
                 continue
             try:
-                item = json.loads(line)
+                item = json.loads(line, object_pairs_hook=_reject_duplicate_json_keys)
             except json.JSONDecodeError as exc:
                 raise ValueError(
                     f"{input_path.name}:{line_number}: invalid JSON: {exc.msg}"
                 ) from exc
+            except ValueError as exc:
+                raise ValueError(f"{input_path.name}:{line_number}: {exc}") from exc
             conversations.append(
                 _parse_conversation(item, source_name=input_path.name, line_number=line_number)
             )
@@ -193,7 +205,8 @@ def prepare_conversation_dataset(
         for record in unique
     )
     unreviewed_license = sum(
-        record.license.strip().upper().startswith(("REVIEW_REQUIRED:", "UNREVIEWED:"))
+        record.license.strip().casefold() in {"review_required", "unreviewed", "pending_review"}
+        or record.license.strip().upper().startswith(("REVIEW_REQUIRED:", "UNREVIEWED:"))
         for record in unique
     )
     if require_license and missing_license:
@@ -228,6 +241,24 @@ def prepare_conversation_dataset(
         or split_fingerprints["validation"] & split_fingerprints["test"]
     ):
         raise RuntimeError("conversation leakage detected between dataset splits")
+
+    output_files = [
+        output_path / "train.jsonl",
+        output_path / "validation.jsonl",
+        output_path / "test.jsonl",
+        output_path / "manifest.json",
+    ]
+    resolved_input = input_file.resolve()
+    if resolved_input in {target.resolve() for target in output_files}:
+        raise ValueError("output files must not overwrite the input dataset")
+    existing_outputs = [
+        target for target in output_files if target.exists() or target.is_symlink()
+    ]
+    if existing_outputs:
+        names = ", ".join(str(target) for target in existing_outputs)
+        raise FileExistsError(
+            f"refusing to overwrite existing dataset outputs: {names}; choose a new output directory"
+        )
 
     output_path.mkdir(parents=True, exist_ok=True)
     for name, partition in (
