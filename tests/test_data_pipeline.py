@@ -105,3 +105,34 @@ def test_split_rejects_non_finite_or_non_numeric_ratios(ratios):
 def test_split_rejects_non_integer_seed():
     with pytest.raises(ValueError, match="seed must be an integer"):
         split_records(list(range(12)), seed=1.5)
+
+
+def test_text_reader_does_not_invent_source_from_filename(tmp_path):
+    source = tmp_path / "trusted-looking-source.txt"
+    source.write_text("sample\n", encoding="utf-8")
+    record = next(read_records(source))
+    assert record.source == "unknown"
+    assert record.license == "unspecified"
+
+
+def test_jsonl_reader_does_not_invent_source_from_filename(tmp_path):
+    source = tmp_path / "trusted-looking-source.jsonl"
+    source.write_text('{"text":"sample"}\\n', encoding="utf-8")
+    record = next(read_records(source))
+    assert record.source == "unknown"
+
+
+def test_generic_pipeline_rejects_duplicate_text_with_conflicting_provenance(tmp_path):
+    source = tmp_path / "conflicting.jsonl"
+    rows = [
+        {"text": f"sample {index}", "source": "source-a", "license": "MIT"}
+        for index in range(3)
+    ]
+    rows.append({"text": "sample 0", "source": "source-b", "license": "Apache-2.0"})
+    source.write_text(
+        "".join(json.dumps(row) + "\\n" for row in rows),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="duplicate text has conflicting provenance"):
+        prepare_dataset(source, tmp_path / "out")
