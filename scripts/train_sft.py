@@ -103,11 +103,19 @@ def main() -> None:
         raise ValueError("train_file and validation_file must be different files")
     train_records = read_sft_jsonl(train_path)
     validation_records = read_sft_jsonl(validation_path)
-    validate_sft_splits(train_records, validation_records)
+    test_path_value = config["data"].get("test_file")
+    test_records = None
+    if test_path_value:
+        test_path = Path(test_path_value)
+        if test_path.resolve() in {train_path.resolve(), validation_path.resolve()}:
+            raise ValueError("test_file must be different from train_file and validation_file")
+        test_records = read_sft_jsonl(test_path)
+    validate_sft_splits(train_records, validation_records, test_records)
 
     print(
         f"Validated {len(train_records)} training and "
-        f"{len(validation_records)} validation conversations."
+        f"{len(validation_records)} validation conversations"
+        + (f" and {len(test_records)} test conversations." if test_records is not None else ".")
     )
     if args.dry_run:
         if not config["model"].get("revision"):
