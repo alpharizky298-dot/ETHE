@@ -143,7 +143,8 @@ def prepare_dataset(
             "to use the source for model training."
         ),
     }
-    with (output_path / "manifest.json").open("w", encoding="utf-8") as handle:
-        json.dump(manifest, handle, ensure_ascii=False, indent=2)
-        handle.write("\n")
+    atomic_write_text(
+        output_path / "manifest.json",
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+    )
     return manifest
