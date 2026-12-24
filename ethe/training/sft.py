@@ -109,13 +109,13 @@ def read_sft_jsonl(path: str | Path) -> list[dict[str, Any]]:
                 raise ValueError(
                     f"{source.name}:{line_number}: explicit source provenance is required"
                 )
-            if not is_explicit_license(license_name):
-                raise ValueError(
-                    f"{source.name}:{line_number}: explicit license metadata is required"
-                )
             if license_requires_review(license_name):
                 raise ValueError(
                     f"{source.name}:{line_number}: license review is required before training"
+                )
+            if not is_explicit_license(license_name):
+                raise ValueError(
+                    f"{source.name}:{line_number}: explicit license metadata is required"
                 )
 
             records.append(record)
