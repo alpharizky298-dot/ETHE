@@ -10,7 +10,6 @@ from pathlib import Path
 from typing import Any
 
 from ethe.data.provenance import (
-    is_explicit_license,
     is_explicit_source,
     is_placeholder_metadata,
     license_requires_review,
