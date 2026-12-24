@@ -251,10 +251,13 @@ def encode_conversations(
         if any(mask not in (0, 1) for mask in assistant_mask):
             raise ValueError(f"record {index}: assistant mask values must be 0 or 1")
 
-        token_ids = token_ids[:max_length]
-        assistant_mask = assistant_mask[:max_length]
+        if len(token_ids) > max_length:
+            raise ValueError(
+                f"record {index}: encoded conversation has {len(token_ids)} tokens, "
+                f"exceeding max_length={max_length}; refusing silent truncation"
+            )
         if len(token_ids) < 2:
-            raise ValueError(f"record {index}: fewer than two tokens after truncation")
+            raise ValueError(f"record {index}: fewer than two tokens")
         if not any(assistant_mask):
             raise ValueError(
                 f"record {index}: no assistant tokens found; check the chat template markers"
