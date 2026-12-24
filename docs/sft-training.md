@@ -9,7 +9,7 @@ model's own chat template and keeps the base model frozen through PEFT adapters.
   Hugging Face commit. Keep this pin synchronized between model and training configs.
 - Verify the model card, license, tokenizer/chat template, Transformers version,
   architecture support, and available GPU memory before a real run.
-- Use only approved datasets with reviewed source terms and privacy checks.
+- Use only approved datasets with reviewed source terms and privacy checks. The SFT reader independently rejects missing source/license metadata and explicit `REVIEW_REQUIRED:` or `UNREVIEWED:` license markers, even when a dataset bypasses the preparation command. Metadata labels are not legal verification; human source-term review is still required.
 - Assistant-only loss masking is implemented for the supported Qwen chat-template
   structure. The trainer wraps the assistant branch in Jinja generation markers,
   then uses Transformers' `assistant_masks` to set user/system labels to `-100`.
