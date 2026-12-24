@@ -278,3 +278,31 @@ def test_sft_reader_rejects_non_string_source_and_license(tmp_path):
             message = "source provenance" if field == "source" else "explicit license metadata"
             with _pytest().raises(ValueError, match=message):
                 _sft_helpers()[1](source)
+
+
+
+def test_sft_split_validation_rejects_exact_conversation_leakage():
+    from ethe.training.sft import validate_sft_splits
+
+    record = _record()
+    duplicate = {
+        "messages": [dict(message) for message in record["messages"]],
+        "source": "another-source",
+        "license": "Apache-2.0",
+    }
+    with _pytest().raises(ValueError, match="dataset leakage detected"):
+        validate_sft_splits([record], [duplicate])
+
+
+def test_sft_split_validation_accepts_disjoint_conversations():
+    from ethe.training.sft import validate_sft_splits
+
+    train = _record()
+    validation = {
+        **_record(),
+        "messages": [
+            {"role": "user", "content": "Pertanyaan berbeda"},
+            {"role": "assistant", "content": "Jawaban berbeda"},
+        ],
+    }
+    validate_sft_splits([train], [validation])
