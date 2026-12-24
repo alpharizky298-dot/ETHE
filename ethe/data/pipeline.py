@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from ethe.data.atomic_io import atomic_write, atomic_write_text
 from ethe.data.cleaning import clean_record
 from ethe.data.deduplication import deduplicate_records
 from ethe.data.provenance import is_placeholder_metadata, license_requires_review
