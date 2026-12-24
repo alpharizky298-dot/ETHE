@@ -209,6 +209,41 @@ def test_prepares_reproducible_splits_and_manifest(tmp_path):
     assert manifest["unreviewed_license_metadata"] == 0
 
 
+def test_rejects_duplicate_json_keys(tmp_path):
+    source = tmp_path / "duplicate-keys.jsonl"
+    source.write_text(
+        '{"source":"source-a","source":"source-b","license":"CC0-1.0",'
+        '"messages":[{"role":"user","content":"Hi"},{"role":"assistant","content":"Hello"}]}\\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="duplicate JSON key"):
+        read_conversations(source)
+
+
+def test_refuses_to_overwrite_existing_dataset_outputs(tmp_path):
+    source = tmp_path / "input.jsonl"
+    _write_jsonl(source, [_sample(1), _sample(2), _sample(3)])
+    output = tmp_path / "out"
+    output.mkdir()
+    protected = output / "train.jsonl"
+    protected.write_text("do not overwrite", encoding="utf-8")
+
+    with pytest.raises(FileExistsError, match="refusing to overwrite"):
+        prepare_conversation_dataset(source, output)
+
+    assert protected.read_text(encoding="utf-8") == "do not overwrite"
+
+
+def test_refuses_output_path_that_would_overwrite_input(tmp_path):
+    output = tmp_path / "out"
+    output.mkdir()
+    source = output / "train.jsonl"
+    _write_jsonl(source, [_sample(1), _sample(2), _sample(3)])
+
+    with pytest.raises(ValueError, match="must not overwrite the input"):
+        prepare_conversation_dataset(source, output)
+
+
 def test_rejects_non_jsonl_input(tmp_path):
     source = tmp_path / "conversations.txt"
     source.write_text("not jsonl", encoding="utf-8")
