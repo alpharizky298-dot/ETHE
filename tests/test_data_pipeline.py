@@ -117,7 +117,7 @@ def test_text_reader_does_not_invent_source_from_filename(tmp_path):
 
 def test_jsonl_reader_does_not_invent_source_from_filename(tmp_path):
     source = tmp_path / "trusted-looking-source.jsonl"
-    source.write_text('{"text":"sample"}\\n', encoding="utf-8")
+    source.write_text('{"text":"sample"}\n', encoding="utf-8")
     record = next(read_records(source))
     assert record.source == "unknown"
 
@@ -130,7 +130,7 @@ def test_generic_pipeline_rejects_duplicate_text_with_conflicting_provenance(tmp
     ]
     rows.append({"text": "sample 0", "source": "source-b", "license": "Apache-2.0"})
     source.write_text(
-        "".join(json.dumps(row) + "\\n" for row in rows),
+        "".join(json.dumps(row) + "\n" for row in rows),
         encoding="utf-8",
     )
 
