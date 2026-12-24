@@ -144,11 +144,12 @@ def test_accepts_mapping_result_from_transformers_batch_feature():
     result = _sft_helpers()[0]([_record()], MappingTokenizer(), max_length=32)
     assert result[0]["labels"][4:] == list(range(5, 13))
 
+
 def test_sft_reader_requires_source_provenance(tmp_path):
     source = tmp_path / "missing-source.jsonl"
     row = _record()
     row.pop("source")
-    source.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+    source.write_text(json.dumps(row) + "\n", encoding="utf-8")
     with _pytest().raises(ValueError, match="source provenance is required"):
         _sft_helpers()[1](source)
 
@@ -157,7 +158,7 @@ def test_sft_reader_requires_explicit_license_metadata(tmp_path):
     source = tmp_path / "missing-license.jsonl"
     row = _record()
     row.pop("license")
-    source.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+    source.write_text(json.dumps(row) + "\n", encoding="utf-8")
     with _pytest().raises(ValueError, match="explicit license metadata is required"):
         _sft_helpers()[1](source)
 
@@ -167,7 +168,7 @@ def test_sft_reader_rejects_unusable_license_labels(tmp_path):
         source = tmp_path / f"{license_name}.jsonl"
         row = _record()
         row["license"] = license_name
-        source.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+        source.write_text(json.dumps(row) + "\n", encoding="utf-8")
         with _pytest().raises(ValueError, match="license metadata is not explicit"):
             _sft_helpers()[1](source)
 
@@ -177,6 +178,6 @@ def test_sft_reader_rejects_unreviewed_license_labels(tmp_path):
         source = tmp_path / "unreviewed.jsonl"
         row = _record()
         row["license"] = license_name
-        source.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+        source.write_text(json.dumps(row) + "\n", encoding="utf-8")
         with _pytest().raises(ValueError, match="license review is required"):
             _sft_helpers()[1](source)
