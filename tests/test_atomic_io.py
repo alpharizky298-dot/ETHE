@@ -1,7 +1,5 @@
 """Tests for crash-safe atomic dataset file publication."""
 
-from pathlib import Path
-
 import pytest
 
 from ethe.data.atomic_io import atomic_write, atomic_write_text
