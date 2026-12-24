@@ -213,7 +213,7 @@ def test_rejects_duplicate_json_keys(tmp_path):
     source = tmp_path / "duplicate-keys.jsonl"
     source.write_text(
         '{"source":"source-a","source":"source-b","license":"CC0-1.0",'
-        '"messages":[{"role":"user","content":"Hi"},{"role":"assistant","content":"Hello"}]}\\n',
+        '"messages":[{"role":"user","content":"Hi"},{"role":"assistant","content":"Hello"}]}\n',
         encoding="utf-8",
     )
     with pytest.raises(ValueError, match="duplicate JSON key"):
