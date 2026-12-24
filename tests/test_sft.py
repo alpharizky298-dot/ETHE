@@ -328,6 +328,6 @@ def test_sft_reader_rejects_oversized_message(tmp_path):
     source = tmp_path / "oversized-message.jsonl"
     row = _record()
     row["messages"][0]["content"] = "x" * (MAX_MESSAGE_CHARS + 1)
-    source.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+    source.write_text(json.dumps(row) + "\n", encoding="utf-8")
     with _pytest().raises(ValueError, match="exceeds"):
         _sft_helpers()[1](source)
