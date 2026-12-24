@@ -183,6 +183,9 @@ def prepare_conversation_dataset(
     if input_file.resolve() == output_path.resolve():
         raise ValueError("output directory must not be the input file")
 
+    if not input_file.is_file():
+        raise FileNotFoundError(f"conversation dataset not found: {input_file}")
+
     records = read_conversations(input_file)
     seen: dict[str, Conversation] = {}
     unique: list[Conversation] = []
