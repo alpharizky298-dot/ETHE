@@ -5,9 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import re
-import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -102,7 +100,7 @@ def main() -> None:
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     written = skipped = 0
-    with output.open("w", encoding="utf-8", newline="\n") as handle:
+    with output.open("x", encoding="utf-8", newline="\n") as handle:
         for row in dataset:
             messages = normalise_row(args.source, row)
             if messages is None:
@@ -143,10 +141,9 @@ def main() -> None:
             "quality, and intended use before training."
         ),
     }
-    output.with_suffix(output.suffix + ".manifest.json").write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
+    with manifest_path.open("x", encoding="utf-8", newline="\n") as handle:
+        json.dump(manifest, handle, ensure_ascii=False, indent=2, sort_keys=True)
+        handle.write("\n")
     print(json.dumps(manifest, ensure_ascii=False, indent=2))
 
 
