@@ -75,14 +75,17 @@ def read_sft_jsonl(path: str | Path) -> list[dict[str, Any]]:
                     raise ValueError(f"{source.name}:{line_number}: invalid message")
 
             if not any(message["role"] == "user" for message in messages):
-                raise ValueError(f"{source.name}:{line_number}: conversation must contain a user message")
+                raise ValueError(
+                    f"{source.name}:{line_number}: conversation must contain a user message"
+                )
             expected_role = "user"
             for index, message in enumerate(messages):
                 role = message["role"]
                 if role == "system":
                     if index != 0:
                         raise ValueError(
-                            f"{source.name}:{line_number}: system message is only allowed at the beginning"
+                            f"{source.name}:{line_number}: system message is only allowed "
+                            "at the beginning"
                         )
                     continue
                 if role != expected_role:
@@ -113,8 +116,9 @@ def read_sft_jsonl(path: str | Path) -> list[dict[str, Any]]:
                 raise ValueError(
                     f"{source.name}:{line_number}: license metadata is not explicit"
                 )
-            if normalized_license in {"review_required", "unreviewed", "pending_review"} or normalized_license.startswith(
-                ("review_required:", "unreviewed:")
+            if (
+                normalized_license in {"review_required", "unreviewed", "pending_review"}
+                or normalized_license.startswith(("review_required:", "unreviewed:"))
             ):
                 raise ValueError(
                     f"{source.name}:{line_number}: license review is required before training"
@@ -166,10 +170,9 @@ def _to_flat_list(value: Any, *, field: str, record_index: int) -> list[int]:
         value = value[0]
     if not isinstance(value, list):
         raise ValueError(f"record {record_index}: chat template returned invalid {field}")
-    try:
-        return [int(item) for item in value]
-    except (TypeError, ValueError) as exc:
-        raise ValueError(f"record {record_index}: chat template returned invalid {field}") from exc
+    if any(type(item) is not int for item in value):
+        raise ValueError(f"record {record_index}: chat template returned invalid {field}")
+    return value
 
 
 def encode_conversations(
@@ -214,6 +217,10 @@ def encode_conversations(
             raise ValueError(f"record {index}: chat template produced no tokens")
         if len(token_ids) != len(assistant_mask):
             raise ValueError(f"record {index}: assistant mask length does not match input_ids")
+        if any(token < 0 for token in token_ids):
+            raise ValueError(f"record {index}: input_ids must contain non-negative integers")
+        if any(mask not in (0, 1) for mask in assistant_mask):
+            raise ValueError(f"record {index}: assistant mask values must be 0 or 1")
 
         token_ids = token_ids[:max_length]
         assistant_mask = assistant_mask[:max_length]
