@@ -10,6 +10,12 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Protocol
 
+from ethe.data.provenance import (
+    is_explicit_license,
+    is_explicit_source,
+    license_requires_review,
+)
+
 
 def _reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     """Reject ambiguous JSON objects instead of silently accepting the last key."""
@@ -99,27 +105,15 @@ def read_sft_jsonl(path: str | Path) -> list[dict[str, Any]]:
             # so enforce the minimum provenance gate again at the training boundary.
             source_name = record.get("source")
             license_name = record.get("license")
-            if (
-                not isinstance(source_name, str)
-                or not source_name.strip()
-                or source_name.strip().casefold() in {"unspecified", "unknown", "none"}
-            ):
+            if not is_explicit_source(source_name):
                 raise ValueError(
                     f"{source.name}:{line_number}: explicit source provenance is required"
                 )
-            if not isinstance(license_name, str) or not license_name.strip():
+            if not is_explicit_license(license_name):
                 raise ValueError(
                     f"{source.name}:{line_number}: explicit license metadata is required"
                 )
-            normalized_license = license_name.strip().casefold()
-            if normalized_license in {"unspecified", "unknown", "none"}:
-                raise ValueError(
-                    f"{source.name}:{line_number}: license metadata is not explicit"
-                )
-            if (
-                normalized_license in {"review_required", "unreviewed", "pending_review"}
-                or normalized_license.startswith(("review_required:", "unreviewed:"))
-            ):
+            if license_requires_review(license_name):
                 raise ValueError(
                     f"{source.name}:{line_number}: license review is required before training"
                 )
