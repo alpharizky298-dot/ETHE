@@ -16,6 +16,7 @@ from ethe.data.provenance import (
     license_requires_review,
 )
 from ethe.data.splitting import split_records
+from ethe.data.sensitive_data import require_clean_report, scan_text_items
 
 _ALLOWED_ROLES = {"system", "user", "assistant"}
 MAX_DATASET_BYTES = 128 * 1024 * 1024
@@ -233,6 +234,15 @@ def prepare_conversation_dataset(
         raise FileNotFoundError(f"conversation dataset not found: {input_file}")
 
     records = read_conversations(input_file)
+    sensitive_report = scan_text_items(
+        (
+            f"conversation[{conversation_index:06d}].message[{message_index:03d}]",
+            message.content,
+        )
+        for conversation_index, conversation in enumerate(records, start=1)
+        for message_index, message in enumerate(conversation.messages, start=1)
+    )
+    require_clean_report(sensitive_report)
     seen: dict[str, Conversation] = {}
     unique: list[Conversation] = []
     duplicates = 0
@@ -339,6 +349,11 @@ def prepare_conversation_dataset(
         },
         "missing_license_metadata": missing_license,
         "unreviewed_license_metadata": unreviewed_license,
+        "sensitive_data_scan": {
+            "records_scanned": sensitive_report.records_scanned,
+            "affected_records": sensitive_report.affected_records,
+            "counts_by_category": sensitive_report.counts_by_category,
+        },
         "license_counts": license_counts,
         "source_counts": source_counts,
         "fingerprint_algorithm": "sha256(canonical role/content messages)",
