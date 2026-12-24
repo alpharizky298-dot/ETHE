@@ -145,6 +145,43 @@ def test_accepts_mapping_result_from_transformers_batch_feature():
     assert result[0]["labels"][4:] == list(range(5, 13))
 
 
+def test_sft_reader_rejects_duplicate_json_keys(tmp_path):
+    source = tmp_path / "duplicate-key.jsonl"
+    source.write_text(
+        '{"messages":[{"role":"user","content":"Hi"},{"role":"assistant","content":"Hello"}],'
+        '"source":"first","source":"second","license":"CC0-1.0"}\\n',
+        encoding="utf-8",
+    )
+    with _pytest().raises(ValueError, match="duplicate JSON key"):
+        _sft_helpers()[1](source)
+
+
+def test_sft_reader_rejects_invalid_role_sequence(tmp_path):
+    source = tmp_path / "bad-sequence.jsonl"
+    row = _record()
+    row["messages"] = [
+        {"role": "user", "content": "Hi"},
+        {"role": "user", "content": "Again"},
+        {"role": "assistant", "content": "Answer"},
+    ]
+    source.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+    with _pytest().raises(ValueError, match="expected assistant"):
+        _sft_helpers()[1](source)
+
+
+def test_sft_reader_rejects_system_message_after_conversation_starts(tmp_path):
+    source = tmp_path / "late-system.jsonl"
+    row = _record()
+    row["messages"] = [
+        {"role": "user", "content": "Hi"},
+        {"role": "system", "content": "Late instruction"},
+        {"role": "assistant", "content": "Answer"},
+    ]
+    source.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+    with _pytest().raises(ValueError, match="system message is only allowed"):
+        _sft_helpers()[1](source)
+
+
 def test_sft_reader_requires_source_provenance(tmp_path):
     source = tmp_path / "missing-source.jsonl"
     row = _record()
