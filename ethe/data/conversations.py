@@ -257,7 +257,8 @@ def prepare_conversation_dataset(
     if existing_outputs:
         names = ", ".join(str(target) for target in existing_outputs)
         raise FileExistsError(
-            f"refusing to overwrite existing dataset outputs: {names}; choose a new output directory"
+            "refusing to overwrite existing dataset outputs: "
+            f"{names}; choose a new output directory"
         )
 
     output_path.mkdir(parents=True, exist_ok=True)
