@@ -60,6 +60,29 @@ def read_sft_jsonl(path: str | Path) -> list[dict[str, Any]]:
                     or not message["content"].strip()
                 ):
                     raise ValueError(f"{source.name}:{line_number}: invalid message")
+
+            # The SFT entry point can be called without the preparation pipeline,
+            # so enforce the minimum provenance gate again at the training boundary.
+            source_name = record.get("source")
+            license_name = record.get("license")
+            if not isinstance(source_name, str) or not source_name.strip():
+                raise ValueError(
+                    f"{source.name}:{line_number}: source provenance is required"
+                )
+            if not isinstance(license_name, str) or not license_name.strip():
+                raise ValueError(
+                    f"{source.name}:{line_number}: explicit license metadata is required"
+                )
+            normalized_license = license_name.strip().casefold()
+            if normalized_license in {"unspecified", "unknown", "none"}:
+                raise ValueError(
+                    f"{source.name}:{line_number}: license metadata is not explicit"
+                )
+            if normalized_license.startswith(("review_required:", "unreviewed:")):
+                raise ValueError(
+                    f"{source.name}:{line_number}: license review is required before training"
+                )
+
             records.append(record)
     if not records:
         raise ValueError(f"SFT dataset is empty: {source}")
