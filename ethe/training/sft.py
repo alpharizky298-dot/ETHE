@@ -11,6 +11,16 @@ from pathlib import Path
 from typing import Any, Protocol
 
 
+def _reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Reject ambiguous JSON objects instead of silently accepting the last key."""
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key: {key!r}")
+        result[key] = value
+    return result
+
+
 class ChatTokenizer(Protocol):
     """Minimal tokenizer interface used by the SFT formatter."""
 
@@ -42,9 +52,11 @@ def read_sft_jsonl(path: str | Path) -> list[dict[str, Any]]:
             if not line.strip():
                 continue
             try:
-                record = json.loads(line)
+                record = json.loads(line, object_pairs_hook=_reject_duplicate_json_keys)
             except json.JSONDecodeError as exc:
                 raise ValueError(f"{source.name}:{line_number}: invalid JSON") from exc
+            except ValueError as exc:
+                raise ValueError(f"{source.name}:{line_number}: {exc}") from exc
             if not isinstance(record, dict):
                 raise ValueError(f"{source.name}:{line_number}: row must be an object")
             messages = record.get("messages")
@@ -55,19 +67,42 @@ def read_sft_jsonl(path: str | Path) -> list[dict[str, Any]]:
             for message in messages:
                 if (
                     not isinstance(message, dict)
+                    or not isinstance(message.get("role"), str)
                     or message.get("role") not in {"system", "user", "assistant"}
                     or not isinstance(message.get("content"), str)
                     or not message["content"].strip()
                 ):
                     raise ValueError(f"{source.name}:{line_number}: invalid message")
 
+            if not any(message["role"] == "user" for message in messages):
+                raise ValueError(f"{source.name}:{line_number}: conversation must contain a user message")
+            expected_role = "user"
+            for index, message in enumerate(messages):
+                role = message["role"]
+                if role == "system":
+                    if index != 0:
+                        raise ValueError(
+                            f"{source.name}:{line_number}: system message is only allowed at the beginning"
+                        )
+                    continue
+                if role != expected_role:
+                    raise ValueError(
+                        f"{source.name}:{line_number}: expected {expected_role} "
+                        f"at message {index + 1}, got {role}"
+                    )
+                expected_role = "assistant" if expected_role == "user" else "user"
+
             # The SFT entry point can be called without the preparation pipeline,
             # so enforce the minimum provenance gate again at the training boundary.
             source_name = record.get("source")
             license_name = record.get("license")
-            if not isinstance(source_name, str) or not source_name.strip():
+            if (
+                not isinstance(source_name, str)
+                or not source_name.strip()
+                or source_name.strip().casefold() in {"unspecified", "unknown", "none"}
+            ):
                 raise ValueError(
-                    f"{source.name}:{line_number}: source provenance is required"
+                    f"{source.name}:{line_number}: explicit source provenance is required"
                 )
             if not isinstance(license_name, str) or not license_name.strip():
                 raise ValueError(
@@ -78,7 +113,9 @@ def read_sft_jsonl(path: str | Path) -> list[dict[str, Any]]:
                 raise ValueError(
                     f"{source.name}:{line_number}: license metadata is not explicit"
                 )
-            if normalized_license.startswith(("review_required:", "unreviewed:")):
+            if normalized_license in {"review_required", "unreviewed", "pending_review"} or normalized_license.startswith(
+                ("review_required:", "unreviewed:")
+            ):
                 raise ValueError(
                     f"{source.name}:{line_number}: license review is required before training"
                 )
