@@ -155,3 +155,18 @@ def test_txt_reader_rejects_oversized_text(tmp_path):
     source.write_text("x" * (MAX_TEXT_CHARS + 1) + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="text exceeds"):
         list(read_records(source))
+
+
+def test_generic_pipeline_blocks_email_and_does_not_write_outputs(tmp_path):
+    source = tmp_path / "sensitive.txt"
+    source.write_text(
+        "alpha\\ncontact person@example.org\\ngamma\\ndelta\\n",
+        encoding="utf-8",
+    )
+    output = tmp_path / "out"
+
+    with pytest.raises(ValueError, match="Sensitive-data scan blocked") as error:
+        prepare_dataset(source, output)
+
+    assert "person@example.org" not in str(error.value)
+    assert not output.exists()
