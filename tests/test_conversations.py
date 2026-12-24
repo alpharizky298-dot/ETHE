@@ -319,7 +319,10 @@ def test_rejects_incomplete_or_placeholder_license_labels(tmp_path, license_valu
     rows = [_sample(index) for index in range(1, 4)]
     rows[0]["license"] = license_value
     _write_jsonl(source, rows)
-    with pytest.raises(ValueError, match="unreviewed license metadata|no explicit license metadata"):
+    with pytest.raises(
+        ValueError,
+        match="unreviewed license metadata|no explicit license metadata",
+    ):
         prepare_conversation_dataset(source, tmp_path / "out", require_license=False)
 
 
