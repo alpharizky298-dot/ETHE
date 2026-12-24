@@ -15,8 +15,8 @@ from ethe.data.provenance import (
     is_placeholder_metadata,
     license_requires_review,
 )
-from ethe.data.splitting import split_records
 from ethe.data.sensitive_data import require_clean_report, scan_text_items
+from ethe.data.splitting import split_records
 
 _ALLOWED_ROLES = {"system", "user", "assistant"}
 MAX_DATASET_BYTES = 128 * 1024 * 1024
