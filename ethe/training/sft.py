@@ -5,6 +5,7 @@ The training backend is imported lazily so ETHE's core package remains lightweig
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Mapping
 from pathlib import Path
@@ -122,6 +123,40 @@ def read_sft_jsonl(path: str | Path) -> list[dict[str, Any]]:
     if not records:
         raise ValueError(f"SFT dataset is empty: {source}")
     return records
+
+
+def _conversation_fingerprint(record: Mapping[str, Any]) -> str:
+    """Hash canonical role/content messages, excluding non-semantic metadata."""
+    messages = record.get("messages")
+    if not isinstance(messages, list):
+        raise ValueError("SFT conversation is missing a messages list")
+    canonical = [
+        {"role": message["role"], "content": message["content"]}
+        for message in messages
+    ]
+    payload = json.dumps(
+        canonical, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def validate_sft_splits(
+    train_records: list[dict[str, Any]],
+    validation_records: list[dict[str, Any]],
+) -> None:
+    """Fail closed when exact conversations appear in both training and validation."""
+    train_fingerprints = {
+        _conversation_fingerprint(record) for record in train_records
+    }
+    validation_fingerprints = {
+        _conversation_fingerprint(record) for record in validation_records
+    }
+    overlap = train_fingerprints & validation_fingerprints
+    if overlap:
+        raise ValueError(
+            f"dataset leakage detected: {len(overlap)} exact conversation(s) "
+            "appear in both training and validation splits"
+        )
 
 
 def _get_training_chat_template(tokenizer: ChatTokenizer) -> str:
