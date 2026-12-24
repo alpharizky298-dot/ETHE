@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from ethe.data.atomic_io import atomic_write, atomic_write_text
 from ethe.data.provenance import (
     is_explicit_source,
     is_placeholder_metadata,
