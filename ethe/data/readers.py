@@ -8,6 +8,16 @@ from typing import Any
 
 from ethe.data.records import TextRecord
 
+MAX_DATASET_BYTES = 128 * 1024 * 1024
+MAX_RECORD_BYTES = 512 * 1024
+MAX_RECORDS = 250_000
+MAX_TEXT_CHARS = 131_072
+
+
+def _validate_input_size(path: Path) -> None:
+    if path.stat().st_size > MAX_DATASET_BYTES:
+        raise ValueError(f"dataset exceeds maximum size of {MAX_DATASET_BYTES} bytes")
+
 
 def _reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     """Reject ambiguous JSON objects instead of silently keeping the last value."""
@@ -33,6 +43,8 @@ def _record_from_mapping(
         raise ValueError(f"{prefix}: source and license must be strings")
     if record_id is not None and not isinstance(record_id, str):
         raise ValueError(f"{prefix}: id must be a string when provided")
+    if len(text) > MAX_TEXT_CHARS:
+        raise ValueError(f"{prefix}: text exceeds maximum of {MAX_TEXT_CHARS} characters")
     return TextRecord(
         text=text,
         source=source.strip() or "unknown",
@@ -49,20 +61,39 @@ def read_records(path: str | Path, text_column: str = "text") -> Iterator[TextRe
     if not isinstance(text_column, str) or not text_column.strip():
         raise ValueError("text_column must be a non-empty string")
     text_column = text_column.strip()
+    _validate_input_size(input_path)
     suffix = input_path.suffix.lower()
     source_name = input_path.name
 
     if suffix == ".txt":
         with input_path.open("r", encoding="utf-8-sig") as handle:
-            for line in handle:
+            for line_number in range(1, MAX_RECORDS + 2):
+                line = handle.readline(MAX_RECORD_BYTES + 2)
+                if not line:
+                    break
+                if len(line.encode("utf-8")) > MAX_RECORD_BYTES:
+                    raise ValueError(f"{source_name}:{line_number}: record exceeds {MAX_RECORD_BYTES} bytes")
+                if line_number > MAX_RECORDS:
+                    raise ValueError(f"dataset exceeds maximum of {MAX_RECORDS} records")
+                if len(line) > MAX_TEXT_CHARS:
+                    raise ValueError(f"{source_name}:{line_number}: text exceeds {MAX_TEXT_CHARS} characters")
                 yield TextRecord(text=line, source="unknown")
         return
 
     if suffix == ".jsonl":
         with input_path.open("r", encoding="utf-8-sig") as handle:
-            for line_number, line in enumerate(handle, start=1):
+            record_count = 0
+            for line_number in range(1, MAX_RECORDS + 2):
+                line = handle.readline(MAX_RECORD_BYTES + 2)
+                if not line:
+                    break
+                if len(line.encode("utf-8")) > MAX_RECORD_BYTES:
+                    raise ValueError(f"{source_name}:{line_number}: record exceeds {MAX_RECORD_BYTES} bytes")
                 if not line.strip():
                     continue
+                record_count += 1
+                if record_count > MAX_RECORDS:
+                    raise ValueError(f"dataset exceeds maximum of {MAX_RECORDS} records")
                 try:
                     item = json.loads(line, object_pairs_hook=_reject_duplicate_json_keys)
                 except json.JSONDecodeError as exc:
@@ -91,6 +122,8 @@ def read_records(path: str | Path, text_column: str = "text") -> Iterator[TextRe
             if len(reader.fieldnames) != len(set(reader.fieldnames)):
                 raise ValueError(f"{source_name}: CSV contains duplicate column names")
             for line_number, item in enumerate(reader, start=2):
+                if line_number - 1 > MAX_RECORDS:
+                    raise ValueError(f"dataset exceeds maximum of {MAX_RECORDS} records")
                 if None in item:
                     raise ValueError(f"{source_name}:{line_number}: CSV row has extra fields")
                 yield _record_from_mapping(
