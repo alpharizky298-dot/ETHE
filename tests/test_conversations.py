@@ -355,3 +355,14 @@ def test_allow_missing_license_is_only_a_preparation_override(tmp_path):
         source, tmp_path / "out", require_license=False
     )
     assert manifest["missing_license_metadata"] == 1
+
+
+
+def test_conversation_pipeline_checks_output_collision_before_parsing(tmp_path):
+    output = tmp_path / "out"
+    output.mkdir()
+    source = output / "train.jsonl"
+    source.write_text("not valid JSONL", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="must not overwrite the input"):
+        prepare_conversation_dataset(source, output)
