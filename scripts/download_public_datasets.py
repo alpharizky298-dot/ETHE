@@ -5,7 +5,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -74,6 +76,18 @@ def main() -> None:
         parser.error("--revision must be an immutable 40-character commit SHA")
     if args.max_samples < 1:
         parser.error("--max-samples must be at least 1")
+
+    output = Path(args.output)
+    manifest_path = output.with_suffix(output.suffix + ".manifest.json")
+    if (
+        output.exists()
+        or output.is_symlink()
+        or manifest_path.exists()
+        or manifest_path.is_symlink()
+    ):
+        parser.error(
+            "refusing to overwrite an existing output or manifest; choose new paths"
+        )
 
     try:
         from datasets import load_dataset
