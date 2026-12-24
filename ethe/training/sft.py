@@ -11,6 +11,13 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Protocol
 
+from ethe.data.conversations import (
+    MAX_DATASET_BYTES,
+    MAX_MESSAGE_CHARS,
+    MAX_MESSAGES_PER_CONVERSATION,
+    MAX_RECORD_BYTES,
+    MAX_RECORDS,
+)
 from ethe.data.provenance import (
     is_explicit_license,
     is_explicit_source,
@@ -53,11 +60,23 @@ def read_sft_jsonl(path: str | Path) -> list[dict[str, Any]]:
     if source.suffix.lower() != ".jsonl":
         raise ValueError("SFT dataset must use the .jsonl format")
 
+    if source.stat().st_size > MAX_DATASET_BYTES:
+        raise ValueError(f"dataset exceeds maximum size of {MAX_DATASET_BYTES} bytes")
+
     records: list[dict[str, Any]] = []
     with source.open("r", encoding="utf-8-sig") as handle:
-        for line_number, line in enumerate(handle, start=1):
+        for line_number in range(1, MAX_RECORDS + 2):
+            line = handle.readline(MAX_RECORD_BYTES + 2)
+            if not line:
+                break
+            if len(line.encode("utf-8")) > MAX_RECORD_BYTES:
+                raise ValueError(
+                    f"{source.name}:{line_number}: record exceeds {MAX_RECORD_BYTES} bytes"
+                )
             if not line.strip():
                 continue
+            if len(records) >= MAX_RECORDS:
+                raise ValueError(f"dataset exceeds maximum of {MAX_RECORDS} records")
             try:
                 record = json.loads(line, object_pairs_hook=_reject_duplicate_json_keys)
             except json.JSONDecodeError as exc:
@@ -69,6 +88,11 @@ def read_sft_jsonl(path: str | Path) -> list[dict[str, Any]]:
             messages = record.get("messages")
             if not isinstance(messages, list) or len(messages) < 2:
                 raise ValueError(f"{source.name}:{line_number}: invalid messages list")
+            if len(messages) > MAX_MESSAGES_PER_CONVERSATION:
+                raise ValueError(
+                    f"{source.name}:{line_number}: message count exceeds "
+                    f"{MAX_MESSAGES_PER_CONVERSATION}"
+                )
             if not isinstance(messages[-1], dict) or messages[-1].get("role") != "assistant":
                 raise ValueError(f"{source.name}:{line_number}: final message must be assistant")
             for message in messages:
@@ -78,8 +102,12 @@ def read_sft_jsonl(path: str | Path) -> list[dict[str, Any]]:
                     or message.get("role") not in {"system", "user", "assistant"}
                     or not isinstance(message.get("content"), str)
                     or not message["content"].strip()
+                    or len(message["content"]) > MAX_MESSAGE_CHARS
                 ):
-                    raise ValueError(f"{source.name}:{line_number}: invalid message")
+                    raise ValueError(
+                        f"{source.name}:{line_number}: invalid message or content exceeds "
+                        f"{MAX_MESSAGE_CHARS} characters"
+                    )
 
             if not any(message["role"] == "user" for message in messages):
                 raise ValueError(
@@ -143,20 +171,29 @@ def _conversation_fingerprint(record: Mapping[str, Any]) -> str:
 def validate_sft_splits(
     train_records: list[dict[str, Any]],
     validation_records: list[dict[str, Any]],
+    test_records: list[dict[str, Any]] | None = None,
 ) -> None:
-    """Fail closed when exact conversations appear in both training and validation."""
-    train_fingerprints = {
-        _conversation_fingerprint(record) for record in train_records
+    """Fail closed on exact conversation overlap across every supplied split."""
+    partitions = {
+        "train": {_conversation_fingerprint(record) for record in train_records},
+        "validation": {
+            _conversation_fingerprint(record) for record in validation_records
+        },
     }
-    validation_fingerprints = {
-        _conversation_fingerprint(record) for record in validation_records
-    }
-    overlap = train_fingerprints & validation_fingerprints
-    if overlap:
-        raise ValueError(
-            f"dataset leakage detected: {len(overlap)} exact conversation(s) "
-            "appear in both training and validation splits"
-        )
+    if test_records is not None:
+        partitions["test"] = {
+            _conversation_fingerprint(record) for record in test_records
+        }
+
+    names = list(partitions)
+    for index, left_name in enumerate(names):
+        for right_name in names[index + 1 :]:
+            overlap = partitions[left_name] & partitions[right_name]
+            if overlap:
+                raise ValueError(
+                    f"dataset leakage detected: {len(overlap)} exact conversation(s) "
+                    f"appear in both {left_name} and {right_name} splits"
+                )
 
 
 def _get_training_chat_template(tokenizer: ChatTokenizer) -> str:
