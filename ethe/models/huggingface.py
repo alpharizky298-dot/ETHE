@@ -1,7 +1,7 @@
 """Optional Hugging Face loader for the ETHE foundation model."""
 
-from dataclasses import dataclass
 import re
+from dataclasses import dataclass
 
 DEFAULT_FOUNDATION_MODEL_ID = "Qwen/Qwen3.5-2B-Base"
 DEFAULT_FOUNDATION_MODEL_REVISION = "b1485b2fa6dfa1287294f269f5fb618e03d52d7c"
@@ -51,8 +51,7 @@ def load_foundation_model(
         "trust_remote_code": selected.trust_remote_code,
         "local_files_only": local_files_only,
     }
-    if selected.revision is not None:
-        load_kwargs["revision"] = selected.revision
+    load_kwargs["revision"] = selected.revision
 
     processor = AutoProcessor.from_pretrained(selected.model_id, **load_kwargs)
     model = AutoModelForMultimodalLM.from_pretrained(
