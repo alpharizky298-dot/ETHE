@@ -10,8 +10,8 @@ from ethe.data.deduplication import deduplicate_records
 from ethe.data.provenance import is_placeholder_metadata, license_requires_review
 from ethe.data.readers import read_records
 from ethe.data.records import TextRecord
-from ethe.data.splitting import split_records
 from ethe.data.sensitive_data import require_clean_report, scan_text_items
+from ethe.data.splitting import split_records
 
 
 def _write_jsonl(path: Path, records: list[TextRecord]) -> None:
