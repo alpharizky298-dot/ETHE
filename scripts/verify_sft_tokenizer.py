@@ -6,6 +6,7 @@ This downloads the processor/tokenizer, but does not download model weights or t
 from __future__ import annotations
 
 import argparse
+import re
 from pathlib import Path
 
 import yaml
@@ -28,14 +29,21 @@ def main() -> None:
     if args.max_length < 8:
         parser.error("--max-length must be at least 8")
     config = yaml.safe_load(args.config.read_text(encoding="utf-8"))
-    if not isinstance(config, dict) or not config.get("model_id") or not config.get("revision"):
+    if not isinstance(config, dict) or not config.get("model_id"):
         raise ValueError("config must define model_id and immutable revision")
+    revision = config.get("revision")
+    if not isinstance(revision, str) or re.fullmatch(r"[0-9a-fA-F]{40}", revision) is None:
+        raise ValueError("revision must be a 40-character hexadecimal commit SHA")
+    if type(config.get("trust_remote_code", False)) is not bool:
+        raise ValueError("trust_remote_code must be a YAML boolean")
+    if config.get("trust_remote_code", False):
+        raise ValueError("trust_remote_code is disabled by ETHE security policy")
 
     print(f"Loading tokenizer: {config['model_id']}@{config['revision']}")
     processor = AutoProcessor.from_pretrained(
         config["model_id"],
         revision=config["revision"],
-        trust_remote_code=bool(config.get("trust_remote_code", False)),
+        trust_remote_code=config.get("trust_remote_code", False),
         local_files_only=args.local_files_only,
     )
     tokenizer = getattr(processor, "tokenizer", None)
