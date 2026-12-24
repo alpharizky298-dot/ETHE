@@ -72,11 +72,17 @@ def read_records(path: str | Path, text_column: str = "text") -> Iterator[TextRe
                 if not line:
                     break
                 if len(line.encode("utf-8")) > MAX_RECORD_BYTES:
-                    raise ValueError(f"{source_name}:{line_number}: record exceeds {MAX_RECORD_BYTES} bytes")
+                    raise ValueError(
+                        f"{source_name}:{line_number}: "
+                        f"record exceeds {MAX_RECORD_BYTES} bytes"
+                    )
                 if line_number > MAX_RECORDS:
                     raise ValueError(f"dataset exceeds maximum of {MAX_RECORDS} records")
                 if len(line) > MAX_TEXT_CHARS:
-                    raise ValueError(f"{source_name}:{line_number}: text exceeds {MAX_TEXT_CHARS} characters")
+                    raise ValueError(
+                        f"{source_name}:{line_number}: "
+                        f"text exceeds {MAX_TEXT_CHARS} characters"
+                    )
                 yield TextRecord(text=line, source="unknown")
         return
 
@@ -88,7 +94,10 @@ def read_records(path: str | Path, text_column: str = "text") -> Iterator[TextRe
                 if not line:
                     break
                 if len(line.encode("utf-8")) > MAX_RECORD_BYTES:
-                    raise ValueError(f"{source_name}:{line_number}: record exceeds {MAX_RECORD_BYTES} bytes")
+                    raise ValueError(
+                        f"{source_name}:{line_number}: "
+                        f"record exceeds {MAX_RECORD_BYTES} bytes"
+                    )
                 if not line.strip():
                     continue
                 record_count += 1
