@@ -11,6 +11,7 @@ from ethe.data.provenance import is_placeholder_metadata, license_requires_revie
 from ethe.data.readers import read_records
 from ethe.data.records import TextRecord
 from ethe.data.splitting import split_records
+from ethe.data.sensitive_data import require_clean_report, scan_text_items
 
 
 def _write_jsonl(path: Path, records: list[TextRecord]) -> None:
@@ -61,6 +62,11 @@ def prepare_dataset(
         raise FileNotFoundError(f"dataset file not found: {input_file}")
 
     raw_records = list(read_records(input_file, text_column=text_column))
+    sensitive_report = scan_text_items(
+        (f"record[{index:06d}]", record.text)
+        for index, record in enumerate(raw_records, start=1)
+    )
+    require_clean_report(sensitive_report)
     cleaned: list[TextRecord] = []
     removed_empty = 0
     for record in raw_records:
@@ -138,6 +144,11 @@ def prepare_dataset(
         },
         "records_missing_license": missing_license,
         "records_with_unreviewed_license": unreviewed_license,
+        "sensitive_data_scan": {
+            "records_scanned": sensitive_report.records_scanned,
+            "affected_records": sensitive_report.affected_records,
+            "counts_by_category": sensitive_report.counts_by_category,
+        },
         "license_note": (
             "Metadata is user-supplied and does not establish legal permission "
             "to use the source for model training."
