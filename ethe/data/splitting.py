@@ -1,5 +1,6 @@
 """Deterministic train/validation/test splitting."""
 
+import math
 import random
 from collections.abc import Sequence
 from typing import TypeVar
@@ -12,8 +13,15 @@ def _split_counts(
 ) -> tuple[int, int, int]:
     if total < 3:
         raise ValueError("at least 3 unique records are required for non-empty splits")
-    if any(ratio <= 0.0 or ratio >= 1.0 for ratio in ratios):
-        raise ValueError("split ratios must each be between 0 and 1")
+    if any(
+        isinstance(ratio, bool)
+        or not isinstance(ratio, (int, float))
+        or not math.isfinite(ratio)
+        or ratio <= 0.0
+        or ratio >= 1.0
+        for ratio in ratios
+    ):
+        raise ValueError("split ratios must be finite numbers between 0 and 1")
     if abs(sum(ratios) - 1.0) > 1e-6:
         raise ValueError("split ratios must sum to 1.0")
     raw = [total * ratio for ratio in ratios]
@@ -40,6 +48,8 @@ def split_records(
     seed: int = 42,
 ) -> tuple[list[T], list[T], list[T]]:
     """Shuffle with a local seeded RNG and return three non-empty partitions."""
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise ValueError("seed must be an integer")
     counts = _split_counts(
         len(records), (train_ratio, validation_ratio, test_ratio)
     )
