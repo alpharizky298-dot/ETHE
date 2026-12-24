@@ -62,10 +62,10 @@ def license_requires_review(value: Any) -> bool:
         "review required", "unreviewed", "pending review",
         "needs review", "license review pending",
     )
+    # Review markers are invalid wherever they appear; do not allow a valid-looking
+    # license name to hide an unfinished-review marker in a suffix or annotation.
     return any(
-        normalized == marker
-        or normalized.startswith(
-            (f"{marker}:", f"{marker} ", f"{marker}(", f"{marker}=", f"{marker}/")
-        )
+        re.search(rf"(?<![a-z0-9]){re.escape(marker)}(?![a-z0-9])", normalized)
+        is not None
         for marker in markers
     )
