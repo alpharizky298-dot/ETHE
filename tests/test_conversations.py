@@ -366,3 +366,38 @@ def test_conversation_pipeline_checks_output_collision_before_parsing(tmp_path):
 
     with pytest.raises(ValueError, match="must not overwrite the input"):
         prepare_conversation_dataset(source, output)
+
+
+
+def test_conversation_reader_rejects_oversized_message(tmp_path):
+    from ethe.data.conversations import MAX_MESSAGE_CHARS
+
+    source = tmp_path / "oversized.jsonl"
+    row = _sample(1)
+    row["messages"][1]["content"] = "x" * (MAX_MESSAGE_CHARS + 1)
+    _write_jsonl(source, [row])
+    with pytest.raises(ValueError, match="exceeds"):
+        read_conversations(source)
+
+
+def test_conversation_reader_rejects_oversized_record(tmp_path):
+    from ethe.data.conversations import MAX_RECORD_BYTES
+
+    source = tmp_path / "oversized-line.jsonl"
+    source.write_text(" " * (MAX_RECORD_BYTES + 1) + "\\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="record exceeds"):
+        read_conversations(source)
+
+
+def test_conversation_reader_rejects_too_many_messages(tmp_path):
+    from ethe.data.conversations import MAX_MESSAGES_PER_CONVERSATION
+
+    source = tmp_path / "too-many-messages.jsonl"
+    row = _sample(1)
+    row["messages"] = (
+        [{"role": "user", "content": "Q"}, {"role": "assistant", "content": "A"}]
+        * (MAX_MESSAGES_PER_CONVERSATION // 2 + 1)
+    )
+    _write_jsonl(source, [row])
+    with pytest.raises(ValueError, match="message count exceeds"):
+        read_conversations(source)
