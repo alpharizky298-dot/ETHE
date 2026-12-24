@@ -70,7 +70,7 @@ def _parse_conversation(
             raise ValueError(f"{prefix}: message {index} must be an object")
         role = raw_message.get("role")
         content = raw_message.get("content")
-        if role not in _ALLOWED_ROLES:
+        if not isinstance(role, str) or role not in _ALLOWED_ROLES:
             raise ValueError(
                 f"{prefix}: message {index} has unsupported role; "
                 "allowed roles are system, user, assistant"
