@@ -17,11 +17,11 @@ from ethe.data.provenance import (
 from ethe.data.splitting import split_records
 
 _ALLOWED_ROLES = {"system", "user", "assistant"}
-MAX_DATASET_BYTES = 512 * 1024 * 1024
-MAX_RECORD_BYTES = 1024 * 1024
-MAX_RECORDS = 1_000_000
+MAX_DATASET_BYTES = 128 * 1024 * 1024
+MAX_RECORD_BYTES = 512 * 1024
+MAX_RECORDS = 250_000
 MAX_MESSAGES_PER_CONVERSATION = 128
-MAX_MESSAGE_CHARS = 262_144
+MAX_MESSAGE_CHARS = 131_072
 
 
 
