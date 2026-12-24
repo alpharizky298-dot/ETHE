@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import os
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
+from typing import TextIO
 
 
-def atomic_write_text(path: str | Path, content: str) -> None:
-    """Write UTF-8 text to a sibling temporary file, then atomically replace path.
+def atomic_write(path: str | Path, writer: Callable[[TextIO], None]) -> None:
+    """Write through a sibling temporary file, then atomically replace path.
 
     The temporary file is created in the destination directory so os.replace()
     stays on the same filesystem. A failed write leaves the previous destination
@@ -28,7 +30,7 @@ def atomic_write_text(path: str | Path, content: str) -> None:
             delete=False,
         ) as handle:
             temporary_path = handle.name
-            handle.write(content)
+            writer(handle)
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(temporary_path, destination)
@@ -39,3 +41,8 @@ def atomic_write_text(path: str | Path, content: str) -> None:
                 os.unlink(temporary_path)
             except FileNotFoundError:
                 pass
+
+
+def atomic_write_text(path: str | Path, content: str) -> None:
+    """Atomically publish a complete UTF-8 text payload."""
+    atomic_write(path, lambda handle: handle.write(content))
