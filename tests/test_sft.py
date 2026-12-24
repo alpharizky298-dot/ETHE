@@ -218,3 +218,63 @@ def test_sft_reader_rejects_unreviewed_license_labels(tmp_path):
         source.write_text(json.dumps(row) + "\n", encoding="utf-8")
         with _pytest().raises(ValueError, match="license review is required"):
             _sft_helpers()[1](source)
+
+
+def test_sft_reader_rejects_common_source_placeholders(tmp_path):
+    for source_value in (
+        "N/A", "n.a.", "NA", "nil", "null", "not applicable",
+        "not available", "not provided", "not specified", "pending",
+        "TBD", "TODO", "to be determined", "missing metadata",
+        "no source", "unknown: source pending",
+    ):
+        source = tmp_path / "placeholder-source.jsonl"
+        row = _record()
+        row["source"] = source_value
+        source.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+        with _pytest().raises(ValueError, match="source provenance"):
+            _sft_helpers()[1](source)
+
+
+def test_sft_reader_rejects_common_license_placeholders(tmp_path):
+    for license_value in (
+        "N/A", "n.a.", "NA", "nil", "null", "not applicable",
+        "not available", "not provided", "not specified", "pending",
+        "TBD", "TODO", "to be determined", "to be reviewed",
+        "missing", "missing metadata", "no license", "unknown license",
+        "TBD - MIT", "not provided (MIT)", "unknown license: MIT",
+    ):
+        source = tmp_path / "placeholder-license.jsonl"
+        row = _record()
+        row["license"] = license_value
+        source.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+        with _pytest().raises(ValueError, match="explicit license metadata"):
+            _sft_helpers()[1](source)
+
+
+def test_sft_reader_rejects_all_incomplete_license_review_markers(tmp_path):
+    for license_value in (
+        "REVIEW_REQUIRED", "REVIEW_REQUIRED:MIT", "review required: MIT",
+        "UNREVIEWED:CC-BY-4.0", "PENDING_REVIEW",
+        "pending review: Apache-2.0", "NEEDS_REVIEW:MIT",
+        "license_review_pending", "REVIEW-REQUIRED:MIT",
+        "review-required - MIT", "pending-review: Apache-2.0",
+        "needs-review (CC-BY-4.0)", "license-review-pending: MIT",
+    ):
+        source = tmp_path / "review-license.jsonl"
+        row = _record()
+        row["license"] = license_value
+        source.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+        with _pytest().raises(ValueError, match="license review is required"):
+            _sft_helpers()[1](source)
+
+
+def test_sft_reader_rejects_non_string_source_and_license(tmp_path):
+    for field in ("source", "license"):
+        for invalid_value in (None, 7, [], {}, True):
+            source = tmp_path / "invalid-metadata-type.jsonl"
+            row = _record()
+            row[field] = invalid_value
+            source.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+            message = "source provenance" if field == "source" else "explicit license metadata"
+            with _pytest().raises(ValueError, match=message):
+                _sft_helpers()[1](source)
