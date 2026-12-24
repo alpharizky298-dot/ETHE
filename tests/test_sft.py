@@ -118,7 +118,7 @@ def test_rejects_silent_truncation_of_conversation():
 
 
 def test_rejects_when_truncation_removes_all_assistant_tokens():
-    with _pytest().raises(ValueError, match="no assistant tokens"):
+    with _pytest().raises(ValueError, match="refusing silent truncation"):
         _sft_helpers()[0]([_record()], FakeTokenizer(assistant_start=8), max_length=8)
 
 
