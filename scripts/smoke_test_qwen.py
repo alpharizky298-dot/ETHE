@@ -6,6 +6,7 @@ This downloads model files on first use. Run on a machine with sufficient RAM/VR
 from __future__ import annotations
 
 import argparse
+import re
 from pathlib import Path
 from typing import Any
 
@@ -18,8 +19,15 @@ def load_model_config(path: Path) -> dict[str, Any]:
     config = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(config, dict):
         raise ValueError("model config must be a YAML mapping")
-    if not config.get("model_id") or not config.get("revision"):
+    revision = config.get("revision")
+    if not config.get("model_id") or not isinstance(revision, str):
         raise ValueError("model_id and immutable revision are required")
+    if re.fullmatch(r"[0-9a-fA-F]{40}", revision) is None:
+        raise ValueError("revision must be a 40-character hexadecimal commit SHA")
+    if type(config.get("trust_remote_code", False)) is not bool:
+        raise ValueError("trust_remote_code must be a YAML boolean")
+    if config.get("trust_remote_code", False):
+        raise ValueError("trust_remote_code is disabled by ETHE security policy")
     return config
 
 
@@ -55,7 +63,7 @@ def main() -> None:
 
     model_id = config["model_id"]
     revision = config["revision"]
-    trust_remote_code = bool(config.get("trust_remote_code", False))
+    trust_remote_code = config.get("trust_remote_code", False)
     load_kwargs = {
         "revision": revision,
         "trust_remote_code": trust_remote_code,
