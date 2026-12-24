@@ -88,6 +88,13 @@ def test_reads_valid_conversation_jsonl(tmp_path):
         ),
         (
             [
+                {"role": ["user"], "content": "Hi"},
+                {"role": "assistant", "content": "Hello"},
+            ],
+            "unsupported role",
+        ),
+        (
+            [
                 {"role": "user", "content": " "},
                 {"role": "assistant", "content": "Hello"},
             ],
