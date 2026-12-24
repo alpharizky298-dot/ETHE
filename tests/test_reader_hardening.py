@@ -122,3 +122,13 @@ def test_generic_pipeline_refuses_output_that_would_overwrite_input(tmp_path):
 
     with pytest.raises(ValueError, match="must not overwrite the input"):
         prepare_dataset(source, output)
+
+
+def test_generic_pipeline_checks_input_output_collision_before_reading(tmp_path):
+    output = tmp_path / "out"
+    output.mkdir()
+    source = output / "train.jsonl"
+    source.write_text("this is deliberately not valid JSONL", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="must not overwrite the input"):
+        prepare_dataset(source, output)
