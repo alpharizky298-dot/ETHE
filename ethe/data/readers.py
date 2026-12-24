@@ -26,7 +26,7 @@ def _record_from_mapping(
     text = item.get(text_column)
     if not isinstance(text, str):
         raise ValueError(f"{prefix}: field '{text_column}' must contain a string")
-    source = item.get("source", source_name)
+    source = item.get("source", "unknown")
     license_name = item.get("license", "unspecified")
     record_id = item.get("id")
     if not isinstance(source, str) or not isinstance(license_name, str):
@@ -35,7 +35,7 @@ def _record_from_mapping(
         raise ValueError(f"{prefix}: id must be a string when provided")
     return TextRecord(
         text=text,
-        source=source.strip() or source_name,
+        source=source.strip() or "unknown",
         license=license_name.strip() or "unspecified",
         record_id=record_id.strip() if record_id is not None else None,
     )
@@ -55,7 +55,7 @@ def read_records(path: str | Path, text_column: str = "text") -> Iterator[TextRe
     if suffix == ".txt":
         with input_path.open("r", encoding="utf-8-sig") as handle:
             for line in handle:
-                yield TextRecord(text=line, source=source_name)
+                yield TextRecord(text=line, source="unknown")
         return
 
     if suffix == ".jsonl":
