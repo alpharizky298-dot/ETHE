@@ -9,6 +9,12 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from ethe.data.provenance import (
+    is_explicit_license,
+    is_explicit_source,
+    is_placeholder_metadata,
+    license_requires_review,
+)
 from ethe.data.splitting import split_records
 
 _ALLOWED_ROLES = {"system", "user", "assistant"}
@@ -101,10 +107,8 @@ def _parse_conversation(
     source = item.get("source")
     license_name = item.get("license", "unspecified")
     conversation_id = item.get("id")
-    if not isinstance(source, str) or not source.strip():
+    if not is_explicit_source(source):
         raise ValueError(f"{prefix}: explicit source provenance is required")
-    if source.strip().casefold() in {"unspecified", "unknown", "none"}:
-        raise ValueError(f"{prefix}: source provenance is not explicit")
     if not isinstance(license_name, str) or not license_name.strip():
         raise ValueError(f"{prefix}: explicit license metadata is required")
     if conversation_id is not None and (
@@ -201,13 +205,10 @@ def prepare_conversation_dataset(
         unique.append(record)
 
     missing_license = sum(
-        record.license.strip().lower() in {"", "unspecified", "unknown", "none"}
-        for record in unique
+        is_placeholder_metadata(record.license) for record in unique
     )
     unreviewed_license = sum(
-        record.license.strip().casefold() in {"review_required", "unreviewed", "pending_review"}
-        or record.license.strip().upper().startswith(("REVIEW_REQUIRED:", "UNREVIEWED:"))
-        for record in unique
+        license_requires_review(record.license) for record in unique
     )
     if require_license and missing_license:
         raise ValueError(
