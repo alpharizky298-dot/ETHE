@@ -167,15 +167,23 @@ def prepare_conversation_dataset(
         raise ValueError("output directory must not be the input file")
 
     records = read_conversations(input_file)
-    seen: set[str] = set()
+    seen: dict[str, Conversation] = {}
     unique: list[Conversation] = []
     duplicates = 0
     for record in records:
         fingerprint = _fingerprint(record)
-        if fingerprint in seen:
+        previous = seen.get(fingerprint)
+        if previous is not None:
+            if (previous.source, previous.license) != (record.source, record.license):
+                raise ValueError(
+                    "duplicate conversation has conflicting provenance: "
+                    f"source/license {previous.source!r}/{previous.license!r} "
+                    f"versus {record.source!r}/{record.license!r}; "
+                    "resolve the source and license metadata before deduplication"
+                )
             duplicates += 1
             continue
-        seen.add(fingerprint)
+        seen[fingerprint] = record
         unique.append(record)
 
     missing_license = sum(
