@@ -5,6 +5,7 @@ import pytest
 
 from ethe.models import (
     DEFAULT_FOUNDATION_MODEL_ID,
+    DEFAULT_FOUNDATION_MODEL_REVISION,
     FoundationModelSpec,
     load_foundation_model,
 )
@@ -79,3 +80,16 @@ def test_loader_reports_missing_optional_dependencies(monkeypatch):
     monkeypatch.setitem(sys.modules, "transformers", None)
     with pytest.raises(ImportError, match="optional training dependencies"):
         load_foundation_model()
+
+
+
+def test_default_foundation_model_revision_is_pinned():
+    spec = FoundationModelSpec()
+    assert spec.revision == DEFAULT_FOUNDATION_MODEL_REVISION
+    assert len(spec.revision) == 40
+
+
+@pytest.mark.parametrize("revision", ["main", "latest", "v1", "not-a-commit"])
+def test_model_spec_rejects_mutable_or_invalid_revisions(revision):
+    with pytest.raises(ValueError, match="immutable 40-character commit SHA"):
+        FoundationModelSpec(revision=revision).validate()
