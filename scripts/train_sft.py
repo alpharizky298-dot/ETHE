@@ -16,6 +16,7 @@ from ethe.training.sft import (
     create_lora_config,
     encode_conversations,
     read_sft_jsonl,
+    validate_sft_splits,
 )
 
 
@@ -86,10 +87,11 @@ def main() -> None:
     _validate_config(config, require_revision=not args.dry_run)
     train_path = Path(config["data"]["train_file"])
     validation_path = Path(config["data"]["validation_file"])
-    train_records = read_sft_jsonl(train_path)
-    validation_records = read_sft_jsonl(validation_path)
     if train_path.resolve() == validation_path.resolve():
         raise ValueError("train_file and validation_file must be different files")
+    train_records = read_sft_jsonl(train_path)
+    validation_records = read_sft_jsonl(validation_path)
+    validate_sft_splits(train_records, validation_records)
 
     print(
         f"Validated {len(train_records)} training and "
