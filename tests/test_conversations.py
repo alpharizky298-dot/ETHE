@@ -401,3 +401,18 @@ def test_conversation_reader_rejects_too_many_messages(tmp_path):
     _write_jsonl(source, [row])
     with pytest.raises(ValueError, match="message count exceeds"):
         read_conversations(source)
+
+
+def test_sft_pipeline_blocks_credentials_without_echoing_secret(tmp_path):
+    source = tmp_path / "sensitive-conversations.jsonl"
+    rows = [_sample(index) for index in range(1, 4)]
+    secret = "ghp_abcdefghijklmnopqrstuvwxyz123456"
+    rows[0]["messages"][1]["content"] = f"Use this token: {secret}"
+    _write_jsonl(source, rows)
+    output = tmp_path / "out"
+
+    with pytest.raises(ValueError, match="Sensitive-data scan blocked") as error:
+        prepare_conversation_dataset(source, output)
+
+    assert secret not in str(error.value)
+    assert not output.exists()
