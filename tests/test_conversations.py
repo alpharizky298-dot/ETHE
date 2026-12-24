@@ -263,3 +263,92 @@ def test_rejects_invalid_jsonl(tmp_path):
     source.write_text("{broken}\n", encoding="utf-8")
     with pytest.raises(ValueError, match="invalid JSON"):
         read_conversations(source)
+
+
+@pytest.mark.parametrize(
+    "source_value",
+    [
+        "N/A", "n.a.", "NA", "nil", "null", "not applicable",
+        "not available", "not provided", "not specified", "pending",
+        "TBD", "TODO", "to be determined", "missing metadata",
+        "no source", "unknown: source pending", "  UNKNOWN  ",
+    ],
+)
+def test_rejects_common_source_placeholders(tmp_path, source_value):
+    source = tmp_path / "placeholder-source.jsonl"
+    row = _sample(1)
+    row["source"] = source_value
+    _write_jsonl(source, [row])
+    with pytest.raises(ValueError, match="source provenance"):
+        read_conversations(source)
+
+
+@pytest.mark.parametrize(
+    "license_value",
+    [
+        "N/A", "n.a.", "NA", "nil", "null", "not applicable",
+        "not available", "not provided", "not specified", "pending",
+        "TBD", "TODO", "to be determined", "to be reviewed",
+        "missing", "missing metadata", "no license", "unknown license",
+        "  UNSPECIFIED  ",
+    ],
+)
+def test_rejects_common_license_placeholders(tmp_path, license_value):
+    source = tmp_path / "placeholder-license.jsonl"
+    rows = [_sample(index) for index in range(1, 4)]
+    rows[0]["license"] = license_value
+    _write_jsonl(source, rows)
+    with pytest.raises(ValueError, match="no explicit license metadata"):
+        prepare_conversation_dataset(source, tmp_path / "out")
+
+
+@pytest.mark.parametrize(
+    "license_value",
+    [
+        "REVIEW_REQUIRED", "REVIEW_REQUIRED:MIT", "review required: MIT",
+        "UNREVIEWED:CC-BY-4.0", "PENDING_REVIEW", "pending review: Apache-2.0",
+        "NEEDS_REVIEW:MIT", "license_review_pending",
+        "TBD - MIT", "not provided (MIT)", "unknown license: MIT", "no license (pending)",
+        "REVIEW-REQUIRED:MIT", "review-required - MIT",
+        "pending-review: Apache-2.0", "needs-review (CC-BY-4.0)",
+        "license-review-pending: MIT",
+    ],
+)
+def test_rejects_incomplete_or_placeholder_license_labels(tmp_path, license_value):
+    source = tmp_path / "review-license.jsonl"
+    rows = [_sample(index) for index in range(1, 4)]
+    rows[0]["license"] = license_value
+    _write_jsonl(source, rows)
+    with pytest.raises(ValueError, match="unreviewed license metadata|no explicit license metadata"):
+        prepare_conversation_dataset(source, tmp_path / "out", require_license=False)
+
+
+@pytest.mark.parametrize("source_value", [None, 7, [], {}, True])
+def test_rejects_non_string_source_metadata(tmp_path, source_value):
+    source = tmp_path / "invalid-source-type.jsonl"
+    row = _sample(1)
+    row["source"] = source_value
+    _write_jsonl(source, [row])
+    with pytest.raises(ValueError, match="source provenance"):
+        read_conversations(source)
+
+
+@pytest.mark.parametrize("license_value", [None, 7, [], {}, True])
+def test_rejects_non_string_license_metadata(tmp_path, license_value):
+    source = tmp_path / "invalid-license-type.jsonl"
+    row = _sample(1)
+    row["license"] = license_value
+    _write_jsonl(source, [row])
+    with pytest.raises(ValueError, match="explicit license metadata"):
+        read_conversations(source)
+
+
+def test_allow_missing_license_is_only_a_preparation_override(tmp_path):
+    source = tmp_path / "allow-missing-license.jsonl"
+    rows = [_sample(index) for index in range(1, 4)]
+    rows[0]["license"] = "not provided"
+    _write_jsonl(source, rows)
+    manifest = prepare_conversation_dataset(
+        source, tmp_path / "out", require_license=False
+    )
+    assert manifest["missing_license_metadata"] == 1
