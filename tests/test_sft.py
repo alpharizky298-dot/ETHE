@@ -304,3 +304,30 @@ def test_sft_split_validation_accepts_disjoint_conversations():
         ],
     }
     validate_sft_splits([train], [validation])
+
+
+
+def test_sft_split_validation_checks_test_split_too():
+    from ethe.training.sft import validate_sft_splits
+
+    train = _record()
+    validation = {
+        **_record(),
+        "messages": [
+            {"role": "user", "content": "Validation Q"},
+            {"role": "assistant", "content": "Validation A"},
+        ],
+    }
+    with _pytest().raises(ValueError, match="both train and test"):
+        validate_sft_splits([train], [validation], [train])
+
+
+def test_sft_reader_rejects_oversized_message(tmp_path):
+    from ethe.data.conversations import MAX_MESSAGE_CHARS
+
+    source = tmp_path / "oversized-message.jsonl"
+    row = _record()
+    row["messages"][0]["content"] = "x" * (MAX_MESSAGE_CHARS + 1)
+    source.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+    with _pytest().raises(ValueError, match="exceeds"):
+        _sft_helpers()[1](source)
