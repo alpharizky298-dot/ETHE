@@ -105,6 +105,27 @@ def test_rejects_invalid_message_sequences(tmp_path, messages, message):
         read_conversations(source)
 
 
+def test_rejects_missing_source_instead_of_using_input_filename(tmp_path):
+    source = tmp_path / "looks-like-a-source.jsonl"
+    row = _sample(1)
+    row.pop("source")
+    _write_jsonl(source, [row])
+
+    with pytest.raises(ValueError, match="explicit source provenance is required"):
+        read_conversations(source)
+
+
+@pytest.mark.parametrize("source_value", ["unknown", "unspecified", "none", "  "])
+def test_rejects_placeholder_source_provenance(tmp_path, source_value):
+    source = tmp_path / "placeholder-source.jsonl"
+    row = _sample(1)
+    row["source"] = source_value
+    _write_jsonl(source, [row])
+
+    with pytest.raises(ValueError, match="source provenance"):
+        read_conversations(source)
+
+
 def test_rejects_missing_license_by_default(tmp_path):
     source = tmp_path / "missing-license.jsonl"
     row = _sample(1)
