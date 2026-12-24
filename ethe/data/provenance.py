@@ -64,6 +64,8 @@ def license_requires_review(value: Any) -> bool:
     )
     return any(
         normalized == marker
-        or normalized.startswith((f"{marker}:", f"{marker} ", f"{marker}("))
+        or normalized.startswith(
+            (f"{marker}:", f"{marker} ", f"{marker}(", f"{marker}=", f"{marker}/")
+        )
         for marker in markers
     )
