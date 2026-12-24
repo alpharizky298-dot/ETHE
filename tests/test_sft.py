@@ -149,7 +149,7 @@ def test_sft_reader_rejects_duplicate_json_keys(tmp_path):
     source = tmp_path / "duplicate-key.jsonl"
     source.write_text(
         '{"messages":[{"role":"user","content":"Hi"},{"role":"assistant","content":"Hello"}],'
-        '"source":"first","source":"second","license":"CC0-1.0"}\\n',
+        '"source":"first","source":"second","license":"CC0-1.0"}\n',
         encoding="utf-8",
     )
     with _pytest().raises(ValueError, match="duplicate JSON key"):
@@ -164,7 +164,7 @@ def test_sft_reader_rejects_invalid_role_sequence(tmp_path):
         {"role": "user", "content": "Again"},
         {"role": "assistant", "content": "Answer"},
     ]
-    source.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+    source.write_text(json.dumps(row) + "\n", encoding="utf-8")
     with _pytest().raises(ValueError, match="expected assistant"):
         _sft_helpers()[1](source)
 
@@ -177,7 +177,7 @@ def test_sft_reader_rejects_system_message_after_conversation_starts(tmp_path):
         {"role": "system", "content": "Late instruction"},
         {"role": "assistant", "content": "Answer"},
     ]
-    source.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+    source.write_text(json.dumps(row) + "\n", encoding="utf-8")
     with _pytest().raises(ValueError, match="system message is only allowed"):
         _sft_helpers()[1](source)
 
