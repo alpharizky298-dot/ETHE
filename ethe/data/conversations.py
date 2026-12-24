@@ -185,11 +185,13 @@ def _fingerprint(conversation: Conversation) -> str:
 
 
 def _write_jsonl(path: Path, conversations: list[Conversation]) -> None:
-    with path.open("w", encoding="utf-8", newline="\n") as handle:
+    def write_conversations(handle) -> None:
         for conversation in conversations:
             handle.write(
                 json.dumps(conversation.to_dict(), ensure_ascii=False, sort_keys=True) + "\n"
             )
+
+    atomic_write(path, write_conversations)
 
 
 def prepare_conversation_dataset(
