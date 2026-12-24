@@ -17,6 +17,12 @@ from ethe.data.provenance import (
 from ethe.data.splitting import split_records
 
 _ALLOWED_ROLES = {"system", "user", "assistant"}
+MAX_DATASET_BYTES = 512 * 1024 * 1024
+MAX_RECORD_BYTES = 1024 * 1024
+MAX_RECORDS = 1_000_000
+MAX_MESSAGES_PER_CONVERSATION = 128
+MAX_MESSAGE_CHARS = 262_144
+
 
 
 def _reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -68,6 +74,8 @@ def _parse_conversation(
     raw_messages = item.get("messages")
     if not isinstance(raw_messages, list) or len(raw_messages) < 2:
         raise ValueError(f"{prefix}: 'messages' must be a list with at least two messages")
+    if len(raw_messages) > MAX_MESSAGES_PER_CONVERSATION:
+        raise ValueError(f"{prefix}: message count exceeds {MAX_MESSAGES_PER_CONVERSATION}")
 
     messages: list[Message] = []
     for index, raw_message in enumerate(raw_messages, start=1):
@@ -82,6 +90,10 @@ def _parse_conversation(
             )
         if not isinstance(content, str) or not content.strip():
             raise ValueError(f"{prefix}: message {index} content must be a non-empty string")
+        if len(content) > MAX_MESSAGE_CHARS:
+            raise ValueError(
+                f"{prefix}: message {index} exceeds {MAX_MESSAGE_CHARS} characters"
+            )
         messages.append(Message(role=role, content=content.strip()))
 
     if messages[0].role == "assistant":
@@ -131,11 +143,23 @@ def read_conversations(path: str | Path) -> list[Conversation]:
     if input_path.suffix.lower() != ".jsonl":
         raise ValueError("conversation datasets must use the .jsonl format")
 
+    if input_path.stat().st_size > MAX_DATASET_BYTES:
+        raise ValueError(f"dataset exceeds maximum size of {MAX_DATASET_BYTES} bytes")
+
     conversations: list[Conversation] = []
     with input_path.open("r", encoding="utf-8-sig") as handle:
-        for line_number, line in enumerate(handle, start=1):
+        for line_number in range(1, MAX_RECORDS + 2):
+            line = handle.readline(MAX_RECORD_BYTES + 2)
+            if not line:
+                break
+            if len(line.encode("utf-8")) > MAX_RECORD_BYTES:
+                raise ValueError(
+                    f"{input_path.name}:{line_number}: record exceeds {MAX_RECORD_BYTES} bytes"
+                )
             if not line.strip():
                 continue
+            if len(conversations) >= MAX_RECORDS:
+                raise ValueError(f"dataset exceeds maximum of {MAX_RECORDS} records")
             try:
                 item = json.loads(line, object_pairs_hook=_reject_duplicate_json_keys)
             except json.JSONDecodeError as exc:
