@@ -1,8 +1,10 @@
 """Optional Hugging Face loader for the ETHE foundation model."""
 
 from dataclasses import dataclass
+import re
 
 DEFAULT_FOUNDATION_MODEL_ID = "Qwen/Qwen3.5-2B-Base"
+DEFAULT_FOUNDATION_MODEL_REVISION = "b1485b2fa6dfa1287294f269f5fb618e03d52d7c"
 
 
 @dataclass(frozen=True)
@@ -10,14 +12,16 @@ class FoundationModelSpec:
     """Identity and loading policy for a foundation model."""
 
     model_id: str = DEFAULT_FOUNDATION_MODEL_ID
-    revision: str | None = None
+    revision: str = DEFAULT_FOUNDATION_MODEL_REVISION
     trust_remote_code: bool = False
 
     def validate(self) -> None:
         if not self.model_id.strip():
             raise ValueError("model_id must not be empty")
-        if self.revision is not None and not self.revision.strip():
-            raise ValueError("revision must be None or a non-empty commit/tag")
+        if not isinstance(self.revision, str) or not re.fullmatch(
+            r"[0-9a-fA-F]{40}", self.revision
+        ):
+            raise ValueError("revision must be an immutable 40-character commit SHA")
 
 
 def load_foundation_model(
