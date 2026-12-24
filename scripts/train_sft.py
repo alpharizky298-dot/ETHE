@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import platform
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -48,10 +49,21 @@ def _validate_config(config: dict[str, Any], *, require_revision: bool = True) -
     training = config["training"]
     if not model.get("model_id"):
         raise ValueError("model.model_id is required")
-    if require_revision and not model.get("revision"):
+    revision = model.get("revision")
+    if require_revision and (
+        not isinstance(revision, str) or re.fullmatch(r"[0-9a-fA-F]{40}", revision) is None
+    ):
         raise ValueError(
-            "model.revision must be pinned to an immutable model commit before training"
+            "model.revision must be a 40-character immutable commit SHA before training"
         )
+    if revision and (
+        not isinstance(revision, str) or re.fullmatch(r"[0-9a-fA-F]{40}", revision) is None
+    ):
+        raise ValueError("model.revision must be a 40-character hexadecimal commit SHA")
+    if type(model.get("trust_remote_code", False)) is not bool:
+        raise ValueError("model.trust_remote_code must be a YAML boolean")
+    if model.get("trust_remote_code", False):
+        raise ValueError("trust_remote_code is disabled by ETHE security policy")
     for key in ("train_file", "validation_file"):
         if not data.get(key):
             raise ValueError(f"data.{key} is required")
@@ -125,7 +137,7 @@ def main() -> None:
     processor = AutoProcessor.from_pretrained(
         model_cfg["model_id"],
         revision=model_cfg["revision"],
-        trust_remote_code=bool(model_cfg.get("trust_remote_code", False)),
+        trust_remote_code=model_cfg.get("trust_remote_code", False),
     )
     tokenizer = getattr(processor, "tokenizer", processor)
     if tokenizer.pad_token_id is None:
@@ -136,7 +148,7 @@ def main() -> None:
         model_cfg["model_id"],
         revision=model_cfg["revision"],
         torch_dtype="auto",
-        trust_remote_code=bool(model_cfg.get("trust_remote_code", False)),
+        trust_remote_code=model_cfg.get("trust_remote_code", False),
     )
     model.config.pad_token_id = tokenizer.pad_token_id
 
