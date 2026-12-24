@@ -14,9 +14,11 @@ from ethe.data.splitting import split_records
 
 
 def _write_jsonl(path: Path, records: list[TextRecord]) -> None:
-    with path.open("w", encoding="utf-8", newline="\n") as handle:
+    def write_records(handle) -> None:
         for record in records:
             handle.write(json.dumps(record.to_dict(), ensure_ascii=False) + "\n")
+
+    atomic_write(path, write_records)
 
 
 def prepare_dataset(
