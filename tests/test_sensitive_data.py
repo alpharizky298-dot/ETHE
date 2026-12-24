@@ -13,7 +13,7 @@ from ethe.data.sensitive_data import require_clean_report, scan_text, scan_text_
         ("AWS key AKIA1234567890ABCDEF", "aws_access_key"),
         ("GitHub token ghp_abcdefghijklmnopqrstuvwxyz123456", "github_token"),
         ("Hugging Face token hf_abcdefghijklmnopqrstuvwxyz123456", "huggingface_token"),
-        ("OpenAI key sk-proj_abcdefghijklmnopqrstuvwxyz123456", "openai_api_key"),
+        ("OpenAI key sk-proj-abcdefghijklmnopqrstuvwxyz123456", "openai_api_key"),
         ("Authorization: Bearer abcdefghijklmnopqrstuvwxyz012345", "bearer_token"),
         ("-----BEGIN PRIVATE KEY-----", "private_key"),
     ],
