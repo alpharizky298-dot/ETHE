@@ -350,7 +350,8 @@ def prepare_conversation_dataset(
             "This schema supports text conversations; multimodal payloads are not supported yet.",
         ],
     }
-    with (output_path / "manifest.json").open("w", encoding="utf-8") as handle:
-        json.dump(manifest, handle, ensure_ascii=False, indent=2, sort_keys=True)
-        handle.write("\n")
+    atomic_write_text(
+        output_path / "manifest.json",
+        json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+    )
     return manifest
