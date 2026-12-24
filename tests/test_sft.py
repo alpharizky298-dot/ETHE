@@ -112,11 +112,9 @@ def test_masks_user_tokens_and_trains_assistant_tokens():
     ]
 
 
-def test_truncates_inputs_and_assistant_mask_together():
-    encode_conversations, _ = _sft_helpers()
-    result = encode_conversations([_record()], FakeTokenizer(), max_length=8)
-    assert result[0]["input_ids"] == list(range(1, 9))
-    assert result[0]["labels"] == [-100, -100, -100, -100, 5, 6, 7, 8]
+def test_rejects_silent_truncation_of_conversation():
+    with _pytest().raises(ValueError, match="refusing silent truncation"):
+        _sft_helpers()[0]([_record()], FakeTokenizer(), max_length=8)
 
 
 def test_rejects_when_truncation_removes_all_assistant_tokens():
