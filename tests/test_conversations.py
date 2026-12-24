@@ -149,13 +149,13 @@ def test_deduplicates_identical_conversations_with_matching_provenance(tmp_path)
     first = _sample(1)
     second = _sample(1)
     second["id"] = "duplicate-id"
-    _write_jsonl(source, [first, second])
+    _write_jsonl(source, [first, second, _sample(2), _sample(3)])
 
     manifest = prepare_conversation_dataset(source, tmp_path / "out")
 
-    assert manifest["counts"]["raw"] == 2
+    assert manifest["counts"]["raw"] == 4
     assert manifest["counts"]["duplicates_removed"] == 1
-    assert manifest["counts"]["unique"] == 1
+    assert manifest["counts"]["unique"] == 3
 
 
 def test_prepares_reproducible_splits_and_manifest(tmp_path):
