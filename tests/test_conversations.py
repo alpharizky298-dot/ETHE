@@ -290,7 +290,8 @@ def test_rejects_common_source_placeholders(tmp_path, source_value):
         "not available", "not provided", "not specified", "pending",
         "TBD", "TODO", "to be determined", "to be reviewed",
         "missing", "missing metadata", "no license", "unknown license",
-        "  UNSPECIFIED  ",
+        "  UNSPECIFIED  ", "TBD - MIT", "not provided (MIT)",
+        "unknown license: MIT", "no license (pending)",
     ],
 )
 def test_rejects_common_license_placeholders(tmp_path, license_value):
@@ -308,7 +309,6 @@ def test_rejects_common_license_placeholders(tmp_path, license_value):
         "REVIEW_REQUIRED", "REVIEW_REQUIRED:MIT", "review required: MIT",
         "UNREVIEWED:CC-BY-4.0", "PENDING_REVIEW", "pending review: Apache-2.0",
         "NEEDS_REVIEW:MIT", "license_review_pending",
-        "TBD - MIT", "not provided (MIT)", "unknown license: MIT", "no license (pending)",
         "REVIEW-REQUIRED:MIT", "review-required - MIT",
         "pending-review: Apache-2.0", "needs-review (CC-BY-4.0)",
         "license-review-pending: MIT",
