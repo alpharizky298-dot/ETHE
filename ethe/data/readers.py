@@ -101,4 +101,4 @@ def read_records(path: str | Path, text_column: str = "text") -> Iterator[TextRe
                 )
         return
 
-    raise ValueError(f"unsupported dataset format '{suffix}'; use .txt, .jsonl, or .csv')
+    raise ValueError(f"unsupported dataset format '{suffix}'; use .txt, .jsonl, or .csv")
