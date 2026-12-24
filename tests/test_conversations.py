@@ -123,6 +123,41 @@ def test_rejects_unreviewed_license_even_when_missing_license_check_is_disabled(
         prepare_conversation_dataset(source, tmp_path / "out", require_license=False)
 
 
+@pytest.mark.parametrize(
+    "field, conflicting_value",
+    [
+        ("source", "Different source"),
+        ("license", "Apache-2.0"),
+    ],
+)
+def test_rejects_duplicate_conversations_with_conflicting_provenance(
+    tmp_path, field, conflicting_value
+):
+    source = tmp_path / "conflicting-provenance.jsonl"
+    first = _sample(1)
+    second = _sample(1)
+    second["id"] = "same-content-different-record"
+    second[field] = conflicting_value
+    _write_jsonl(source, [first, second])
+
+    with pytest.raises(ValueError, match="conflicting provenance"):
+        prepare_conversation_dataset(source, tmp_path / "out")
+
+
+def test_deduplicates_identical_conversations_with_matching_provenance(tmp_path):
+    source = tmp_path / "matching-provenance.jsonl"
+    first = _sample(1)
+    second = _sample(1)
+    second["id"] = "duplicate-id"
+    _write_jsonl(source, [first, second])
+
+    manifest = prepare_conversation_dataset(source, tmp_path / "out")
+
+    assert manifest["counts"]["raw"] == 2
+    assert manifest["counts"]["duplicates_removed"] == 1
+    assert manifest["counts"]["unique"] == 1
+
+
 def test_prepares_reproducible_splits_and_manifest(tmp_path):
     source = tmp_path / "conversations.jsonl"
     rows = [_sample(index) for index in range(12)]
