@@ -23,6 +23,7 @@ from ethe.data.provenance import (
     is_explicit_source,
     license_requires_review,
 )
+from ethe.data.sensitive_data import require_clean_report, scan_text_items
 
 
 def _reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -64,6 +65,7 @@ def read_sft_jsonl(path: str | Path) -> list[dict[str, Any]]:
         raise ValueError(f"dataset exceeds maximum size of {MAX_DATASET_BYTES} bytes")
 
     records: list[dict[str, Any]] = []
+    sensitive_items: list[tuple[str, str]] = []
     with source.open("r", encoding="utf-8-sig") as handle:
         for line_number in range(1, MAX_RECORDS + 2):
             line = handle.readline(MAX_RECORD_BYTES + 2)
@@ -147,7 +149,17 @@ def read_sft_jsonl(path: str | Path) -> list[dict[str, Any]]:
                     f"{source.name}:{line_number}: explicit license metadata is required"
                 )
 
+            row_location = f"record[{line_number:06d}]"
+            for message_index, message in enumerate(messages, start=1):
+                sensitive_items.append(
+                    (f"{row_location}.message[{message_index:03d}]", message["content"])
+                )
+            for field in ("source", "license", "id"):
+                value = record.get(field)
+                if isinstance(value, str):
+                    sensitive_items.append((f"{row_location}.{field}", value))
             records.append(record)
+    require_clean_report(scan_text_items(sensitive_items))
     if not records:
         raise ValueError(f"SFT dataset is empty: {source}")
     return records
