@@ -5,8 +5,8 @@ never returned, logged, or written to manifests.
 """
 
 import re
-from collections.abc import Iterable
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 
