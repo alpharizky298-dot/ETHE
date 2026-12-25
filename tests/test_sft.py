@@ -331,3 +331,26 @@ def test_sft_reader_rejects_oversized_message(tmp_path):
     source.write_text(json.dumps(row) + "\n", encoding="utf-8")
     with _pytest().raises(ValueError, match="exceeds"):
         _sft_helpers()[1](source)
+
+def test_sft_reader_blocks_credentials_before_training(tmp_path):
+    source = tmp_path / "credential.jsonl"
+    row = _record()
+    secret = "ghp_abcdefghijklmnopqrstuvwxyz123456"
+    row["messages"][1]["content"] = f"Use this token: {secret}"
+    source.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+
+    with _pytest().raises(ValueError, match="Sensitive-data scan blocked") as error:
+        _sft_helpers()[1](source)
+
+    assert secret not in str(error.value)
+
+
+def test_sft_reader_scans_provenance_metadata_for_sensitive_values(tmp_path):
+    source = tmp_path / "metadata-pii.jsonl"
+    row = _record()
+    row["source"] = "contact person@example.org"
+    source.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+
+    with _pytest().raises(ValueError, match="Sensitive-data scan blocked"):
+        _sft_helpers()[1](source)
+
